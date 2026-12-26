@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-labelledby="title desc" viewBox="0 0 1056 650" width="1056" height="650" xml:lang="es">
+  <title id="title">Travel Companion · Del paseo descargado a la pregunta en directo</title>
+  <desc id="desc">Prototipo de tres pantallas de Cartagena. En el paseo se elige entre Palacio Consistorial, Casa Cervantes y Gran Hotel sin necesidad de GPS. En Casa Cervantes se escucha el relato, que puede pausarse. La consulta en directo tiene el micrófono activo y la cámara apagada. La guía cita al Ayuntamiento de Cartagena. Los tiempos son ilustrativos.</desc>
+  <defs>
+    <style>
+      text {font-family:Arial,'Liberation Sans',sans-serif; font-size:18px; fill:#133D3A}
+      .display {font-family:'Liberation Serif','Times New Roman',serif; font-size:37px; letter-spacing:-1px}
+      .label {font-size:14px; letter-spacing:1.55px; font-weight:bold}
+      .small {font-size:16px}
+      .quiet {fill:#506864}
+      .strong {font-weight:bold}
+      .rust {fill:#A33E25}
+      .paper {fill:#FFFDF5}
+      .foam {fill:#B5E4D5}
+      .cream {fill:#F8CB8E}
+      .line {stroke:#CED9CF; stroke-width:1.5; fill:none}
+      .icon {fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+    </style>
+    <path id="arrow" d="M0 0h15m-6 -6 6 6-6 6" class="icon"/>
+    <path id="next" d="m0 0 6 6-6 6" class="icon"/>
+    <g id="mic" class="icon">
+      <rect x="-4" y="-10" width="8" height="14" rx="4"/>
+      <path d="M-8 -3v2a8 8 0 0 0 16 0v-2M0 7v4M-4 11h8"/>
+    </g>
+    <g id="video" class="icon">
+      <rect x="-11" y="-7" width="15" height="14" rx="2"/>
+      <path d="m4 -2 7 -4v12l-7 -4z"/>
+    </g>
+    <g id="home"><rect x="113" y="589" width="98" height="4" rx="2" fill="#79938D"/></g>
+  </defs>
+  <rect width="1056" height="650" rx="18" fill="#DFE7DF"/>
+  <!-- Pantalla 1. Selección manual, independiente del GPS. -->
+  <g transform="translate(18 21)" color="#133D3A">
+    <rect width="324" height="608" rx="29" fill="#FFFDF5"/>
+    <text class="label" x="22" y="41">PASEO DESCARGADO</text>
+    <circle cx="288" cy="35" r="13" fill="#C5E7D7"/>
+    <path class="icon" d="m282 35 4 4 8-8"/>
+    <path class="line" d="M22 61h280"/>
+    <text class="display" x="21" y="115" style="font-size:45px">Cartagena</text>
+    <text class="quiet" x="22" y="149">Tres fachadas, tres pistas</text>
+    <g transform="translate(275 106) rotate(24)">
+      <circle r="25" fill="none" stroke="#C9D8CF" stroke-width="1.5"/>
+      <path d="M0-31 6 0 0 31-6 0Z" fill="#B14229"/>
+      <path d="M0 31 6 0 0-5-6 0Z" fill="#124942"/>
+      <path d="M-31 0h62M0-25v51" stroke="#124942" stroke-width="1"/>
+      <circle r="3" fill="#FFFDF5"/>
+    </g>
+    <text class="label rust" x="22" y="203">ELIGE UNA PARADA</text>
+    <path class="line" d="M22 221h280M22 458h280"/>
+    <path d="M39 255v162" stroke="#AABEB3" stroke-width="2" stroke-dasharray="3 5"/>
+    <circle cx="39" cy="259" r="17" fill="#E8EEE6"/>
+    <text text-anchor="middle" x="39" y="265" class="small strong">1</text>
+    <text x="68" y="255" class="strong">Palacio Consistorial</text>
+    <text x="68" y="277" class="small quiet">Plaza del Ayuntamiento</text>
+    <use xlink:href="#next" x="291" y="252"/>
+    <rect x="12" y="299" width="300" height="78" rx="14" fill="#DCEFE5"/>
+    <circle cx="39" cy="338" r="17" fill="#124942"/>
+    <text text-anchor="middle" x="39" y="344" class="small strong paper">2</text>
+    <text x="68" y="334" class="strong">Casa Cervantes</text>
+    <text x="68" y="356" class="small quiet">Calle Mayor, 13</text>
+    <use xlink:href="#arrow" x="279" y="338"/>
+    <circle cx="39" cy="417" r="17" fill="#E8EEE6"/>
+    <text text-anchor="middle" x="39" y="423" class="small strong">3</text>
+    <text x="68" y="413" class="strong">Gran Hotel</text>
+    <text x="68" y="435" class="small quiet">Calle Jara</text>
+    <use xlink:href="#next" x="291" y="410"/>
+    <text class="strong" x="22" y="508">GPS opcional</text>
+    <rect x="256" y="488" width="46" height="26" rx="13" fill="#788B84"/>
+    <circle cx="269" cy="501" r="10" fill="#FFFDF5"/>
+    <text class="small quiet" x="22" y="539">Actívalo para ver qué parada</text>
+    <text class="small quiet" x="22" y="560">tienes cerca.</text>
+    <use xlink:href="#home"/>
+  </g>
+  <!-- Pantalla 2. Relato sobre los miradores de la Casa Cervantes. -->
+  <g transform="translate(366 21)" color="#133D3A">
+    <rect width="324" height="608" rx="29" fill="#FFFDF5"/>
+    <use xlink:href="#arrow" transform="translate(39 36) rotate(180)"/>
+    <text class="label" x="53" y="41">CARTAGENA</text>
+    <text x="302" y="41" class="small quiet" text-anchor="end">2 de 3</text>
+    <path class="line" d="M22 61h280"/>
+    <text class="display" x="21" y="111">Casa Cervantes</text>
+    <text class="quiet" x="22" y="143">Calle Mayor, 13</text>
+    <rect x="22" y="170" width="280" height="46" rx="23" fill="#E8EEE6"/>
+    <rect x="25" y="173" width="137" height="40" rx="20" fill="#124942"/>
+    <text class="paper strong small" x="93" y="199" text-anchor="middle">Explore</text>
+    <text class="small" x="232" y="199" text-anchor="middle">Historian</text>
+    <text class="rust label" x="22" y="265">EN REPRODUCCIÓN</text>
+    <text x="22" y="304" style="font-family:'Liberation Serif','Times New Roman',serif;font-size:23px">
+      <tspan x="22">Busca los miradores blancos</tspan>
+      <tspan x="22" dy="30">que sobresalen de la fachada.</tspan>
+      <tspan x="22" dy="30" class="quiet">Imagina que cubres los</tspan>
+      <tspan x="22" dy="30" class="quiet">adornos con la mano.</tspan>
+    </text>
+    <rect x="22" y="427" width="280" height="5" rx="2.5" fill="#D8E0D7"/>
+    <rect x="22" y="427" width="88" height="5" rx="2.5" fill="#B14229"/>
+    <circle cx="110" cy="429.5" r="6" fill="#B14229"/>
+    <text x="22" y="457" class="small quiet">0:05</text>
+    <text x="302" y="457" text-anchor="end" class="small quiet">0:16</text>
+    <rect x="22" y="493" width="117" height="56" rx="28" fill="#E2EBE3"/>
+    <path d="M44 513v16M51 513v16" stroke="#133D3A" stroke-width="4" stroke-linecap="round"/>
+    <text class="small strong" x="63" y="527">Pausar</text>
+    <rect x="148" y="493" width="154" height="56" rx="28" fill="#124942"/>
+    <use xlink:href="#mic" x="174" y="520" color="#FFFDF5"/>
+    <text class="small strong paper" x="194" y="527">Preguntar</text>
+    <use xlink:href="#home"/>
+  </g>
+  <!-- Pantalla 3. Sesión deliberada. Micrófono y vídeo independientes. -->
+  <g transform="translate(714 21)" color="#B5E4D5">
+    <rect width="324" height="608" rx="29" fill="#103D39"/>
+    <circle cx="29" cy="35" r="5.5" fill="#F8CB8E"/>
+    <text x="45" y="41" class="label cream">EN DIRECTO</text>
+    <text x="302" y="41" text-anchor="end" class="small paper">Quedan 0:42</text>
+    <path stroke="#46706A" d="M22 61h280M22 372h280"/>
+    <text x="22" y="97" class="foam small">Casa Cervantes</text>
+    <text x="22" y="141" class="display paper" style="font-size:29px">¿Quién la diseñó?</text>
+    <g transform="translate(33 191)" stroke="#F8CB8E" stroke-width="2.8" stroke-linecap="round">
+      <path d="M-10 -2v4M-5 -6v12M0 -10v20M5 -4v8M10 -7v14"/>
+    </g>
+    <text x="57" y="196" class="label cream">GUÍA</text>
+    <text x="22" y="232" class="paper" style="font-size:20px">
+      <tspan x="22">La diseñó Víctor Beltrí.</tspan>
+      <tspan x="22" dy="27">En la fachada hay símbolos</tspan>
+      <tspan x="22" dy="27">del comercio, la industria</tspan>
+      <tspan x="22" dy="27">y la minería.</tspan>
+    </text>
+    <text x="22" y="349" class="foam small" style="text-decoration:underline">Ayuntamiento de Cartagena</text>
+    <path class="icon" d="m236 349 11-11m-9 0h9v9"/>
+    <use xlink:href="#mic" x="34" y="402"/>
+    <text x="57" y="408" class="paper small">Micrófono activo</text>
+    <use xlink:href="#video" x="34" y="436"/>
+    <path class="icon" d="m22 425 23 22"/>
+    <text x="57" y="442" class="paper small">Cámara apagada</text>
+    <rect x="22" y="466" width="280" height="46" rx="23" fill="none" stroke="#B5E4D5" stroke-width="1.5"/>
+    <text class="paper small strong" x="162" y="495" text-anchor="middle">Mostrar con la cámara</text>
+    <rect x="22" y="523" width="280" height="46" rx="23" fill="#F8CB8E"/>
+    <text class="small strong" x="162" y="552" text-anchor="middle">Terminar sesión</text>
+    <use xlink:href="#home"/>
+  </g>
+</svg>
