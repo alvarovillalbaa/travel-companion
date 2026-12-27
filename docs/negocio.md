@@ -1,58 +1,66 @@
-# Coste por paseo y validación comercial
+# Coste y validación de una guía bajo demanda
 
-[Inicio](../README.md) · [Prueba antes de construir](producto.md) · [Plan de entregas](roadmap.md)
+[Inicio](../README.md) · [Plan de entregas](roadmap.md) · [Control de consumo](operacion.md) · [Pruebas](pruebas.md)
 
-## Lo que se paga por cada conversación
+## Presupuesto reproducible
 
-Tarifa de referencia consultada el 26 de diciembre de 2026 para `gpt-live-1.2`, en USD y antes de impuestos. [Precios de OpenAI](https://developers.openai.com/api/docs/pricing) y [facturación al iniciar WebRTC](https://developers.openai.com/api/docs/guides/voice-latency-cost?api=live). Volver a verificarlos antes de contratar o desplegar. La locución editorial descargada no abre Live.
+El coste por destino deja de incluir la producción obligatoria de rutas y audios. Ahora importa el coste de contestar, incluida la investigación que no acaba en una visita útil.
 
-| Escenario | Voz sin vídeo | Voz con vídeo | Coste Live estimado |
-|---|---:|---:|---:|
-| Solo guía descargada | 0 s | 0 s | 0,00 USD |
-| Una pregunta hablada | 30 s | 0 s | 0,025 USD |
-| Una pausa para mirar un detalle | 60 s | 30 s | 0,085 USD |
-| Tres consultas de 60 s, cada una con 20 s de cámara | 120 s | 60 s | 0,17 USD |
-| Cinco minutos de vídeo repartidos en 120 + 120 + 60 s | 0 s | 300 s | 0,35 USD |
-| Comparación teórica de una hora continua, fuera del piloto | 0 s | 3.600 s | 4,20 USD |
+Tarifas de referencia de [OpenAI](https://developers.openai.com/api/docs/pricing) consultadas el 27 de diciembre de 2026 en USD, sin impuestos. Verificar de nuevo antes de activar pagos. Los importes de modelo corresponden a GPT-6 Luna estándar en contexto corto sin descuento por caché.
 
-Los escenarios suponen aperturas de al menos 15 s, sin tiempo en espera. Coste estimado en USD = (segundos de audio sin vídeo × 0,05 + segundos con vídeo × 0,07) / 60. El vídeo incluye la voz. Al arrancar WebRTC estándar se cargan 15 segundos de voz que se compensan con el uso posterior. Para llamadas muy breves o fallidas usar la liquidación real. No sumar el arranque dos veces. Una sesión silenciada puede seguir consumiendo. Si se activase espera, valorar sus segundos aparte a 0,02 USD/min.
+| Concepto | Tarifa de referencia |
+|---|---:|
+| Voz Live sin vídeo | 0,05 USD/min |
+| Voz Live con vídeo incluido | 0,07 USD/min |
+| Espera Live, si se configura | 0,02 USD/min |
+| Herramienta web_search | 10 USD por 1.000 búsquedas facturables |
+| Entrada de GPT-6 Luna | 0,10 USD por millón de tokens |
+| Salida de GPT-6 Luna | 0,50 USD por millón de tokens |
 
-**Presupuesto experimental.** Diez paseos de 0,17 USD suponen 1,70 USD de Live. Agotar cinco minutos de vídeo en cada uno serían 3,50 USD. Para presupuestar una tanda técnica de 36 ensayos de 30 s, tomar 1,26 USD si todo ese tiempo se facturase con vídeo. Reservar inicialmente 10 USD de consumo Live entre pruebas y piloto, con aviso al 70 % y sin aceptar nuevas aperturas si el saldo disponible no cubre la siguiente reserva. Son objetivos de operación. Retrasos de cierre y costes externos pueden alterar el total.
+Contar los tokens que aporta la búsqueda y el contexto audiovisual delegado según el uso real. Evitar duplicarlos si ya están en el total devuelto por el proveedor. Registrar por separado búsqueda directa, verificación, preguntas delegadas, preparación y anticipación descartada. Una pregunta puede dar lugar a varias búsquedas.
 
-## Economía de una ruta
+```text
+live_usd = (audio_s × 0,05 + video_s × 0,07 + espera_s × 0,02) / 60
+busqueda_usd = llamadas_facturables × 0,01
+modelo_usd = (entrada × 0,10 + salida × 0,50) / 1.000.000
+coste_variable = live_usd + busqueda_usd + modelo_usd + lugares + otros_servicios
+```
 
-Separar lo que cuesta producir una ruta de lo que cuesta atender a otro visitante. Registrar en una moneda común el cambio aplicado a cada factura. No se ha supuesto paridad EUR/USD.
+En la fórmula los intervalos son excluyentes. El [inicio estándar de WebRTC](https://developers.openai.com/api/docs/guides/voice-latency-cost?api=live) carga 15 segundos de voz que se compensan con el uso posterior. Para llamadas breves, fallidas o reconectadas, conciliar el uso facturado. Un micrófono silenciado puede seguir generando coste. La narración por síntesis local no abre una sesión Live.
 
-| Partida | Cómo medirla |
+## Ejemplos de gasto en OpenAI
+
+Supuestos ilustrativos, no mediciones. Los ejemplos no incluyen espera, proveedor de lugares, infraestructura ni otros servicios. Las sesiones activas son de al menos 15 s. En el último escenario se reparte el tiempo entre varias conexiones.
+
+| Escenario | Solo voz / vídeo (s) | Búsquedas | Tokens entrada / salida | Subtotal USD |
+|---|---:|---:|---:|---:|
+| Relectura local sin investigación | 0 / 0 | 0 | 0 / 0 | 0,0000 |
+| Lugar nuevo con texto y síntesis local | 0 / 0 | 2 | 10.000 / 600 | 0,0213 |
+| Visita con preguntas y cámara breve | 60 / 30 | 4 | 20.000 / 1.200 | 0,1276 |
+| Paseo con tres lugares y conversación | 120 / 60 | 8 | 40.000 / 2.400 | 0,2552 |
+| Cinco minutos con vídeo y más consultas | 0 / 300 | 12 | 60.000 / 4.000 | 0,4780 |
+
+**Para diez paseos con el cuarto patrón se estiman 2,552 USD de OpenAI.** Los cinco minutos máximos de Live equivalen a 0,35 USD de vídeo continuo, sin incluir búsquedas ni tokens. No usar esa cifra como tope de todo el paseo.
+
+Para prever H2, 36 ensayos de 30 s con vídeo, dos búsquedas y 10.000/600 tokens por ensayo sumarían 2,0268 USD. Es un supuesto de presupuesto. Los ensayos simulados no consumen API. Proponer un presupuesto interno inicial de 10 USD para el conjunto de pruebas de OpenAI, aviso al 70 % y rechazo de solicitudes que no quepan en el saldo reservado. Este documento no activa gasto. Medir y reservar por separado mapas, red y alojamiento. Si una tarifa es desconocida, marcar el coste como incompleto.
+
+## H3 · Diez paseos
+
+Reclutar diez visitantes distintos de H0 y usar al menos dos localidades. Cada persona elige su primer lugar. Contar desde que inicia la búsqueda, incluidos abandonos, permisos denegados y falta de cobertura. Alternar el orden de dos experiencias comparables, cinco participantes en cada orden. A ofrece relato con fuentes, voz local y preguntas escritas. B añade conversación en directo. Ofrecer elección en una tercera parada. Sin inducir preguntas ni filmar al participante.
+
+| Métrica | Criterio propuesto de avance |
 |---|---|
-| Producción inicial | Horas de documentación, campo, locución, revisión y pruebas × coste/hora, más desplazamientos, licencias y material |
-| Mantenimiento | Revisiones editoriales y operativas por mes, servidor, copias, dominio y soporte mínimo |
-| Variable por visita | Live conciliado, servicios extra, distribución de audio, soporte incremental y comisiones variables |
-| Ingreso neto | Precio cobrado menos impuestos aplicables, descuentos y devoluciones. Descontar la comisión una sola vez. |
-| Contribución | Ingreso neto por compra menos costes variables de las visitas cubiertas, incluidas las gratuitas que se subsidien |
-| Ventas para recuperar la inversión | Redondear hacia arriba (producción + fijos del periodo) / contribución por compra, solo si es positiva |
+| Cobertura | Al menos 8/10 primeros lugares identificados con un relato correcto y comprobable. Informar motivos de fallo. |
+| Utilidad | Al menos 7/10 completan dos paradas y recuerdan un detalle correcto. |
+| Preferencia por Live | Al menos 6/10 lo eligen en la tercera parada y explican por qué. |
+| Distracción | Como máximo 2/10 señalan interrupciones molestas o necesidad permanente de mirar la pantalla. |
+| Coste | Objetivo medio de hasta 0,30 USD de gasto variable por intento. Medir también coste total dividido por paseos útiles, mediana, máximo y búsquedas por relato. |
+| Confianza | Cero hechos inventados confirmados, capturas inesperadas y sesiones fuera de control. Retirar la capacidad afectada si ocurre. |
 
-Ejemplo hipotético para comprobar el cálculo, sin atribuirlo a proveedores. Si el ingreso neto es 4 €, el coste variable completo 1 € y el coste fijo del periodo más la producción asciende a 300 €, quedan 3 € por compra y se necesitan 100 ventas para recuperar 300 €. Sustituir estos importes tras el piloto.
+Publicar resultados agregados por variante y número de intentos. Informar por separado coste medio de obtener un relato con caché vacía y latencia hasta la primera frase útil. Si Live no aporta, mantener la consulta escrita y lectura local. Si el coste es alto, reducir búsquedas redundantes y vídeo y repetir. Si falla la cobertura, mejorar identificación y evidencia antes de anticipar más destinos. Diez paseos orientan decisiones sin demostrar demanda estadística.
 
-## H3 · Comparar diez paseos con personas nuevas
+## H4 · Hipótesis comercial
 
-Invitar a diez visitantes distintos de los de H0. Cada intento empieza al abrir la primera ficha. Registrar también abandonos, errores y permisos rechazados. Alternar cinco personas con la variante de preguntas en la primera fachada y cinco en la segunda. La otra fachada ofrece la misma guía editorial con sus preguntas preparadas. La tercera permite elegir. Alternar por separado el orden de los edificios para reducir el efecto de cada lugar. No preguntarles qué esperan de una IA antes de probar.
+Probar una visita con presupuesto transparente y un pase para varias paradas sin exigir catálogo de ciudades. Mostrar a dos grupos nuevos de diez personas la misma oferta de paseo con preguntas limitadas a 3,99 € o 6,99 €. Señalar que se estudia el interés y no se cobra. Comparar solicitudes frente a exposiciones. Mostrar el mismo producto a tres alojamientos y medir si aceptarían probar un enlace de acceso para huéspedes, sin encargarles contenidos.
 
-| Indicador | Definición | Umbral orientativo para avanzar |
-|---|---|---|
-| Visita completada | Marcar al menos dos paradas visitadas y abrir el resumen, sobre diez inicios | Al menos 7 de 10 |
-| Valor de conversar | Escoger la variante con preguntas para la tercera parada y explicar qué aportó, sobre diez inicios | Al menos 6 de 10 |
-| Recuerdo | Mencionar un detalle correcto al final sin volver a mirar la ficha | Al menos 7 de 10 |
-| Molestia | Reportar una interrupción indeseada o necesidad de mirar la pantalla constantemente | Como máximo 2 de 10 |
-| Coste | Uso Live conciliado por paseo. Informar también mediana, máximo y número de incidentes | Objetivo medio de hasta 0,20 USD. Investigar cada caso por encima de 0,35 USD. |
-| Confianza | Afirmaciones históricas falsas confirmadas, captura involuntaria o sesión fuera de control | Cero. Detener la función afectada y reevaluar. |
-
-Al finalizar, preguntar qué contarían a un amigo, cuándo preferían silencio y qué usarían en la siguiente ciudad. Registrar en una hoja anónima variante, inicio, paradas, elección, pregunta espontánea sí/no, recuerdo, molestia, ayuda requerida y abandono. Reunir por separado los totales de coste sin enlazar identidades.
-
-Avanzar a H4 si se cumplen los umbrales y se supera [QA](pruebas.md). Si se recuerda la visita pero la conversación no aporta, probar vender el paseo descargable. Si hay interés y el gasto es alto, acotar vídeo y repetir. Si ninguna variante aporta, detener la ampliación. Diez paseos orientan una decisión de diseño, sin demostrar demanda estadística ni rentabilidad.
-
-## H4 · Precio y distribución
-
-- **Visitante independiente.** Probar con dos grupos nuevos de diez una descripción idéntica salvo el precio propuesto, 3,99 € o 6,99 € por paseo descargable con preguntas limitadas. Mostrar de antemano «Prueba de interés, sin cobro». Usar un botón para solicitar el siguiente piloto y contar solicitudes frente a exposiciones. No pedir datos de contacto en esta etapa.
-- **Alojamientos del centro.** Enseñar la demo a tres recepciones interesadas y proponer un código de prueba limitado. Medir si acuerdan probarlo y si derivan visitas. Registrar el esfuerzo de soporte y los usos por código agregado.
-- **Decisión provisional.** Con al menos tres solicitudes de diez en una variante o un alojamiento dispuesto a pilotar, y contribución estimada positiva, diseñar una prueba de pago. Si no se alcanza, entrevistar antes de producir otra ruta. Un clic o un acuerdo verbal no son una venta. Una oferta comercial requiere revisar facturación, condiciones, soporte, privacidad y derechos de distribución.
+Con al menos tres solicitudes de diez en una variante o un alojamiento dispuesto a pilotar, y contribución estimada positiva, diseñar una prueba de pago. **Las solicitudes no son ventas.** Restar del ingreso neto por compra los costes variables, comisiones y uso gratuito subvencionado. Convertir divisas a una moneda común con fecha y tipo observado. Para estimar ventas de equilibrio, dividir los fijos del periodo y el desarrollo a recuperar entre la contribución positiva y redondear hacia arriba. Revisar costes por idioma, disponibilidad de fuentes y soporte antes de ampliar.

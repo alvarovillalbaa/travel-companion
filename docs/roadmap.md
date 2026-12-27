@@ -1,49 +1,64 @@
-# Plan de entregas
+# Plan de entregas · guía bajo demanda
 
-[Inicio](../README.md) · [Issues en GitHub](https://github.com/alvarovillalbaa/travel-companion/issues) · [Pruebas](pruebas.md)
+[Inicio](../README.md) · [Estado en GitHub](https://github.com/alvarovillalbaa/travel-companion/issues) · [Pruebas](pruebas.md)
 
-Cada fila enlaza al trabajo y a su especificación. GitHub Issues recoge el estado real. Las cifras son estimaciones en jornadas efectivas de una persona, sin fechas comprometidas, contratación externa ni tiempos de espera para captar viajeros. Reestimar tras H0 y tras la primera llamada en móvil.
+**Revisión del 27 de diciembre de 2026.** El criterio central es poder investigar un lugar elegido después de compilar la aplicación. Esta revisión sustituye el [plan de catálogo y locuciones por ciudad](https://github.com/alvarovillalbaa/travel-companion/blob/0e4b6a863088282cfb246cd3f422f1c5eae77829/docs/roadmap.md). Las tareas 1–14 conservan sus identificadores y cambian de alcance. Las tareas 15–17 cubren preparación automática, anticipación y documental.
 
-## Hitos y decisiones
+## Qué construir primero
 
-| Hito | Resultado que se puede enseñar | Criterio para avanzar | Jornadas |
+1. **Validar sin catálogo.** Mientras una persona prueba con visitantes si sirve investigar un sitio sobre la marcha, otra puede definir las respuestas de referencia que el agente nunca recibirá.
+2. **Demostrar la visita mínima.** Preparar acceso y gasto, resolver lugares y construir investigación web en paralelo. Unir las dos piezas en el móvil, leer el texto con voz local y demostrar el flujo en dos destinos inéditos.
+3. **Añadir conversación.** Medir el beneficio de GPT-Live y de la cámara sobre una guía que ya funciona por texto. Evaluar cada función por separado antes de habilitarla.
+4. **Decidir con evidencia.** Probar en campo, estimar coste real y ampliar solo las modalidades que merezcan la inversión.
+
+## Fases y condiciones de salida
+
+| Fase | Entrega observable | Decisión para avanzar | Jornadas |
 |---|---|---|---:|
-| H0 · Probar la idea | Dos versiones de una parada, una con guía humana que responde y otra con ficha estática | Umbral de [producto](producto.md) y revisión presencial. Si falla, revisar la propuesta antes de financiar la voz. | 3,5 |
-| H1 · Paseo descargable | Tres fichas, seis locuciones, fuentes y selección manual. Proximidad opcional. | Recorrido sin red ni sensores, con recuperación de progreso. Solo activar GPS donde pase la prueba. | 9 |
-| H2 · Conversación | Pregunta, consulta con fuente, cámara voluntaria y regreso al relato | Matriz técnica por función aprobada en dos móviles. Si falla la cámara, repetir la evaluación con voz sola. | 10,5 |
-| H3 · Piloto privado | Despliegue reversible y diez intentos medidos | Decisión documentada según [validación](negocio.md). Ningún fallo crítico abierto. | 4,5 |
-| H4 · Expansión condicional | Estudio de precio, canal y borrador de otra ruta | Continuar solo con indicios de demanda y margen plausible. | 4 |
+| H0 · Validación | Cinco demostraciones y control independiente | Aplicar los [criterios de producto](producto.md). Sin interés, ajustar antes de continuar. | 3 |
+| H1 · Primera visita | Buscar, confirmar, investigar, citar, escuchar y guardar | Pasar [la prueba en frío](piloto.md) sin preparar ninguna ciudad. Sin ella no se invierte en Live. | 13 |
+| H2 · Conversación | Preguntas escritas y por voz, vídeo opcional, control de cuotas | Cumplir [QA](pruebas.md). Retirar capacidades fallidas y volver a evaluar el conjunto habilitado. | 7,5 |
+| H3 · Piloto limitado | Despliegue reversible y diez intentos de paseo | Medir utilidad, cobertura y gasto completo según [validación](negocio.md). | 4,5 |
+| H4 · Opciones | Precio, preparación offline, modo proactivo y documental | Elegir experimentos según H3. El documental presupone los dos experimentos técnicos previos. | 9,5 |
 
-**Hasta el piloto, 27,5 jornadas.** Con H4 serían 31,5. Si se reserva un 20 % adicional para incidencias de móviles, las 27,5 pasan a 33 jornadas. El coste de crear el contenido y visitarlo vuelve a aparecer en cada destino. El código de la guía debe ser común.
+Estimación inicial de una persona en jornadas efectivas. **16 hasta la visita mínima, 28 hasta el piloto incluido, 37,5 si se eligen todas las ampliaciones.** Sin fechas comprometidas, esperas por participantes ni contingencias. Revisar la previsión tras H0, la primera búsqueda documentada y la primera sesión Live real.
 
-## Orden de trabajo
+## Trabajo y dependencias
 
-[#1](https://github.com/alvarovillalbaa/travel-companion/issues/1) y [#2](https://github.com/alvarovillalbaa/travel-companion/issues/2) pueden comenzar a la vez. Tras el paquete editorial, la rama de cliente y la del servidor pueden avanzar en paralelo si hay dos personas. La tabla expresa dependencias técnicas. La inversión en voz sigue condicionada al resultado de H0.
+El orden de la tabla es de ejecución. La numeración refleja la creación original de los issues. Cada enlace de tarea lleva a criterios de aceptación y evidencia de cierre.
 
-| Issue | Hito | Entrega | Depende de | Jornadas |
+| Issue | Fase | Entrega y especificación | Depende de | Jornadas |
 |---|---|---|---|---:|
-| [#1](https://github.com/alvarovillalbaa/travel-companion/issues/1) | H0 | [Validar la visita guiada con cinco viajeros](producto.md) | Libre | 2 |
-| [#2](https://github.com/alvarovillalbaa/travel-companion/issues/2) | H0 | [Recorrer y contrastar las tres fachadas de Cartagena](piloto.md) | Libre | 1,5 |
-| [#3](https://github.com/alvarovillalbaa/travel-companion/issues/3) | H1 | [Definir y validar el paquete editorial de Cartagena](arquitectura.md) | [#2](https://github.com/alvarovillalbaa/travel-companion/issues/2) | 2 |
-| [#4](https://github.com/alvarovillalbaa/travel-companion/issues/4) | H1 | [Construir el paseo manual y la descarga sin conexión](experiencia.md) | [#1](https://github.com/alvarovillalbaa/travel-companion/issues/1) · [#3](https://github.com/alvarovillalbaa/travel-companion/issues/3) | 3 |
-| [#5](https://github.com/alvarovillalbaa/travel-companion/issues/5) | H1 | [Narrar Explore e Historian con controles accesibles](experiencia.md) | [#4](https://github.com/alvarovillalbaa/travel-companion/issues/4) | 2 |
-| [#6](https://github.com/alvarovillalbaa/travel-companion/issues/6) | H1 | [Sugerir paradas por proximidad sin enviar el GPS](arquitectura.md) | [#2](https://github.com/alvarovillalbaa/travel-companion/issues/2) · [#4](https://github.com/alvarovillalbaa/travel-companion/issues/4) | 2 |
-| [#7](https://github.com/alvarovillalbaa/travel-companion/issues/7) | H2 | [Preparar el servidor de acceso, fichas y cuotas](arquitectura.md) | [#1](https://github.com/alvarovillalbaa/travel-companion/issues/1) · [#3](https://github.com/alvarovillalbaa/travel-companion/issues/3) | 3 |
-| [#8](https://github.com/alvarovillalbaa/travel-companion/issues/8) | H2 | [Conectar una pregunta de voz con la ficha activa](voz.md) | [#5](https://github.com/alvarovillalbaa/travel-companion/issues/5) · [#7](https://github.com/alvarovillalbaa/travel-companion/issues/7) | 3 |
-| [#9](https://github.com/alvarovillalbaa/travel-companion/issues/9) | H2 | [Mostrar un detalle con cámara bajo demanda](voz.md) | [#8](https://github.com/alvarovillalbaa/travel-companion/issues/8) | 2 |
-| [#10](https://github.com/alvarovillalbaa/travel-companion/issues/10) | H2 | [Evaluar fuentes, interrupciones y fallos antes de invitar viajeros](pruebas.md) | [#6](https://github.com/alvarovillalbaa/travel-companion/issues/6) · [#9](https://github.com/alvarovillalbaa/travel-companion/issues/9) | 2,5 |
-| [#11](https://github.com/alvarovillalbaa/travel-companion/issues/11) | H3 | [Ensayar el despliegue privado y la retirada de funciones](operacion.md) | [#10](https://github.com/alvarovillalbaa/travel-companion/issues/10) | 1,5 |
-| [#12](https://github.com/alvarovillalbaa/travel-companion/issues/12) | H3 | [Medir diez paseos de campo y decidir el alcance siguiente](negocio.md) | [#11](https://github.com/alvarovillalbaa/travel-companion/issues/11) | 3 |
-| [#13](https://github.com/alvarovillalbaa/travel-companion/issues/13) | H4 | [Validar interés de pago y distribución local](negocio.md) | [#12](https://github.com/alvarovillalbaa/travel-companion/issues/12) | 2 |
-| [#14](https://github.com/alvarovillalbaa/travel-companion/issues/14) | H4 | [Preparar una segunda ruta y decidir si ampliar el catálogo](producto.md) | [#12](https://github.com/alvarovillalbaa/travel-companion/issues/12) · [#13](https://github.com/alvarovillalbaa/travel-companion/issues/13) | 2 |
+| [#1](https://github.com/alvarovillalbaa/travel-companion/issues/1) | H0 | [Validar con cinco viajeros una guía que investiga al momento](producto.md) | Libre | 1,5 |
+| [#2](https://github.com/alvarovillalbaa/travel-companion/issues/2) | H0 | [Convertir Cartagena en control de calidad y definir casos sin catálogo](piloto.md) | Libre | 1,5 |
+| [#7](https://github.com/alvarovillalbaa/travel-companion/issues/7) | H1 | [Configurar acceso, límites de consumo y trazabilidad mínima](operacion.md) | [#1](https://github.com/alvarovillalbaa/travel-companion/issues/1) | 2 |
+| [#6](https://github.com/alvarovillalbaa/travel-companion/issues/6) | H1 | [Resolver lugares por nombre o proximidad con permiso](arquitectura.md) | [#7](https://github.com/alvarovillalbaa/travel-companion/issues/7) | 2 |
+| [#3](https://github.com/alvarovillalbaa/travel-companion/issues/3) | H1 | [Investigar el lugar con Responses y web_search y validar cada fuente](investigacion.md) | [#7](https://github.com/alvarovillalbaa/travel-companion/issues/7) | 3 |
+| [#4](https://github.com/alvarovillalbaa/travel-companion/issues/4) | H1 | [Abrir la guía en cualquier destino y guardar visitas en el móvil](experiencia.md) | [#3](https://github.com/alvarovillalbaa/travel-companion/issues/3) · [#6](https://github.com/alvarovillalbaa/travel-companion/issues/6) | 2,5 |
+| [#5](https://github.com/alvarovillalbaa/travel-companion/issues/5) | H1 | [Narrar el resultado con una voz local y controles accesibles](experiencia.md) | [#4](https://github.com/alvarovillalbaa/travel-companion/issues/4) | 2 |
+| [#14](https://github.com/alvarovillalbaa/travel-companion/issues/14) | H1 | [Demostrar que un destino nuevo funciona sin preparación por ciudad](piloto.md) | [#2](https://github.com/alvarovillalbaa/travel-companion/issues/2) · [#5](https://github.com/alvarovillalbaa/travel-companion/issues/5) | 1,5 |
+| [#8](https://github.com/alvarovillalbaa/travel-companion/issues/8) | H2 | [Conversar con GPT-Live y delegar búsquedas en Responses](voz.md) | [#5](https://github.com/alvarovillalbaa/travel-companion/issues/5) · [#14](https://github.com/alvarovillalbaa/travel-companion/issues/14) | 3 |
+| [#9](https://github.com/alvarovillalbaa/travel-companion/issues/9) | H2 | [Usar la cámara como pista visual voluntaria](voz.md) | [#8](https://github.com/alvarovillalbaa/travel-companion/issues/8) | 2 |
+| [#10](https://github.com/alvarovillalbaa/travel-companion/issues/10) | H2 | [Evaluar identidad, citas, turnos y costes en móviles](pruebas.md) | [#8](https://github.com/alvarovillalbaa/travel-companion/issues/8) · [#9](https://github.com/alvarovillalbaa/travel-companion/issues/9) · [#14](https://github.com/alvarovillalbaa/travel-companion/issues/14) | 2,5 |
+| [#11](https://github.com/alvarovillalbaa/travel-companion/issues/11) | H3 | [Ensayar despliegue privado, retirada y recuperación](operacion.md) | [#10](https://github.com/alvarovillalbaa/travel-companion/issues/10) | 1,5 |
+| [#12](https://github.com/alvarovillalbaa/travel-companion/issues/12) | H3 | [Evaluar diez paseos con destinos elegidos por visitantes](negocio.md) | [#11](https://github.com/alvarovillalbaa/travel-companion/issues/11) | 3 |
+| [#13](https://github.com/alvarovillalbaa/travel-companion/issues/13) | H4 | [Validar precio por uso y distribución sin producir rutas](negocio.md) | [#12](https://github.com/alvarovillalbaa/travel-companion/issues/12) | 2 |
+| [#15](https://github.com/alvarovillalbaa/travel-companion/issues/15) | H4 | [Preparar un paseo dinámico para usarlo sin cobertura](preparacion.md) | [#12](https://github.com/alvarovillalbaa/travel-companion/issues/12) | 3 |
+| [#16](https://github.com/alvarovillalbaa/travel-companion/issues/16) | H4 | [Ensayar avisos proactivos y anticipar la siguiente parada](preparacion.md) | [#12](https://github.com/alvarovillalbaa/travel-companion/issues/12) | 2 |
+| [#17](https://github.com/alvarovillalbaa/travel-companion/issues/17) | H4 | [Probar un relato documental que se adapte al recorrido](preparacion.md) | [#15](https://github.com/alvarovillalbaa/travel-companion/issues/15) · [#16](https://github.com/alvarovillalbaa/travel-companion/issues/16) | 2,5 |
 
-## Cómo cerrar una entrega
+## Cómo sustituir lo anterior
 
-1. **Producto y contenido** mantienen el guion, la decisión del experimento y las fuentes de los datos. **Ingeniería** posee cliente, servicio y pruebas automáticas. **QA de campo** contrasta lo que ocurre en móvil. Son responsabilidades que puede asumir una persona.
-2. Abrir una rama por entrega, enlazar el issue, documentar cambios observables, pruebas, coste si consume API y cómo revertir. No incluir material privado de visitantes.
-3. En el issue, adjuntar la evidencia indicada y marcar criterios reproducidos. Si se aplaza una función, dejar explícitos el motivo y el comportamiento alternativo. Abrir una incidencia por cada defecto reproducible con versión, dispositivo, resultado esperado y obtenido.
-4. Cerrar el hito con un resumen de qué funcionó, qué sigue desactivado y qué evidencia cambiaría la decisión. Si se elimina la voz, recalcular tareas y esfuerzo antes de comprometer H2 o H3.
+| Dependencia anterior | Cambio que se debe comprobar |
+|---|---|
+| Paquete editorial obligatorio y manifiesto por ruta | El arranque funciona con almacenamiento vacío. El único paquete opcional se crea al pedir una descarga. |
+| Índice cerrado de respuestas y `consultarFicha` | La consulta obtiene evidencia nueva por web. Un dominio sin información no desencadena afirmaciones inventadas. |
+| Audios pregrabados | Lectura del texto respaldado y Live opcional para hablar. El navegador sin voz compatible sigue mostrando el texto. |
+| GPS calibrado parada a parada | Resolver candidatos a partir del nombre o una zona autorizada y dejar confirmar. |
+| Expansión mediante altas de ciudades | Destinos inéditos después de congelar versión. Medir cobertura y corregir el sistema común. |
 
-## Después de Cartagena
+El repositorio anterior contenía planificación y una maqueta. No hay un catálogo de producción ni una base de usuarios que migrar. El historial conserva el trabajo anterior. GitHub Issues mantiene el estado de cada entrega.
 
-Cada destino debe superar las mismas comprobaciones editoriales, de permisos y de campo antes de figurar como disponible. Se propone considerar una segunda ruta en la misma ciudad para aislar el coste de producir contenido. Roma o Lisboa servirían después para medir si el proceso se traslada bien a otro idioma y a otras fuentes locales. No hay fechas ni ciudades adicionales comprometidas.
+## Cierre
+
+Adjuntar en cada issue versión, comprobaciones, resultados, limitaciones, coste real si lo hubo y enlace a la revisión correspondiente. No publicar datos de visitantes. Cerrar solo lo que se haya reproducido. Si una capacidad se descarta, anotar el motivo y ajustar explícitamente las dependencias afectadas. Una tarea de evaluación puede documentar una decisión de parada sin que la función quede aprobada.

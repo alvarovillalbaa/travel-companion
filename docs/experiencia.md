@@ -1,43 +1,37 @@
 # Experiencia móvil
 
-[Inicio](../README.md) · [Guion de Cartagena](piloto.md) · [Especificación de voz](voz.md)
+[Inicio](../README.md) · [Producto](producto.md) · [Voz y cámara](voz.md)
 
-![Tres estados de la guía. Selección de la parada, narración con texto y pregunta en directo con la cámara apagada.](pantallas.svg)
+![Buscar por nombre o ubicación, confirmar, escuchar un relato con fuente y preguntar por voz.](pantallas.svg)
 
-*Maqueta de diseño. Los tiempos de narración y el saldo son ilustrativos. Las pantallas muestran el paso de una visita descargada a una consulta opcional en directo.*
+*Maqueta estática con un ejemplo de Cartagena. Los tiempos son ilustrativos. La misma interfaz admite una consulta sobre una ciudad que la aplicación nunca haya recibido.*
 
-## Recorrido principal
+## Flujo mínimo
 
-| Pantalla | Acción principal | Estado que hay que conservar |
+| Estado | Acciones y textos | Al abandonar el estado |
 |---|---|---|
-| Antes de salir | Leer la sinopsis, el idioma y el tamaño calculado del paquete. Elegir **Descargar paseo** o consultar en línea. | Versión íntegra y última comprobación. Mostrar «Descargado» solo si abre sin red. |
-| Paseo | Elegir una de las tres fachadas. Opcionalmente activar **GPS opcional**. | Lista ordenada, parada sugerida, visitadas y omitidas. Elegir sigue siendo posible sin GPS. |
-| Parada | Confirmar nombre y dirección. Reproducir **Explore** o **Historian**, leer, pausar o mostrar las fuentes. | Enfoque y primera frase sin completar por parada. Un cambio de enfoque pausa el anterior. |
-| Pregunta | Pulsar **Preguntar**. Mostrar preguntas preparadas y opción **Hablar** con aviso de datos y tiempo. | El relato se pausa antes de pedir permisos. Cancelar o denegar devuelve a la ficha sin perder la posición. |
-| En directo | Conversar. Elegir **Mostrar con la cámara** solo si hace falta. | Etiquetas de micrófono y cámara, subtítulos transitorios, fuente, tiempo restante y **Terminar sesión** siempre accesible. |
-| Regreso | Terminar la conexión y elegir **Continuar relato**, **Repetir** o **Siguiente parada**. | Reanudar en la primera frase incompleta. Si ya terminó, ofrecer el otro enfoque. |
-| Fin | Marcar visita, leer resumen y elegir **Conservar en este dispositivo** o **Borrar paseo**. | Resumen con las paradas realmente visitadas. Borrar elimina paquete, progreso y preferencias de ese paseo. |
+| Inicio | **¿Dónde estás?** Escribir lugar y localidad. **Usar mi ubicación** es opcional. Mostrar visitas guardadas solo si existen. | Ningún permiso al abrir. |
+| Candidatos | Mostrar hasta tres nombres, zona, país y procedencia. **Ninguno de estos** permite corregir el texto. | Elegir un candidato todavía no abre el micrófono. |
+| Confirmación | **¿Es este el lugar?** Enseñar nombre, localidad y, si está disponible, dirección. Ofrecer **Confirmar lugar** y **Cambiar**. | Solo al confirmar se inicia la investigación. |
+| Investigación | **Buscando fuentes** y después **Comprobando los datos**. Mostrar **Cancelar**. | Cancelar invalida resultados tardíos y evita reintentos automáticos. |
+| Relato | Título, detalle visible, contexto, fecha y referencias pulsables junto a los hechos. Botones **Escuchar**, **Preguntar**, **Guardar** y **Otro lugar**. | Pausar y conservar la primera frase incompleta. Si se abre una fuente, tratar la salida como una posible pérdida de visibilidad. |
+| Pregunta | Escribir o elegir **Hablar** tras el aviso de datos, coste y duración. | La locución se detiene antes de abrir cualquier pista. El texto sigue disponible sin permisos. |
+| En directo | Indicadores de micro, cámara y tiempo, subtítulos transitorios, **Mostrar con la cámara** y **Terminar sesión**. | Cortar pistas al salir. No volver a abrirlas automáticamente. |
+| Regreso | Ofrecer **Continuar relato**, **Repetir**, **Otro lugar** o **Terminar paseo**. | El resumen conserva solo lo que el viajero decidió guardar. |
 
-La tarjeta de una parada tiene controles independientes para marcarla visitada y omitirla. Se puede deshacer cualquiera. Una sugerencia GPS o una reproducción por sí solas nunca cuentan como visita. Un paseo incompleto se puede terminar sin falsear la métrica de finalización. Preguntar no activa la cámara. La interrupción durante la locución local se realiza tocando un control. Solo durante una sesión Live se permite interrumpir hablando.
+El primer relato se podrá leer completo sin tener que escuchar. Al cambiar entre Explore e Historian, usar el mismo resultado si cubre la pregunta. Cuando falten hechos, ofrecer ampliación por web. Las referencias enlazan el texto que respaldan y se reconocen con lector de pantalla. No desplazar los marcadores de una cita sobre una frase reformulada por voz.
 
-## Momentos delicados
+## Cómo tratar la incertidumbre
 
-| Situación | Mensaje y salida |
-|---|---|
-| Precisión insuficiente | «Hay varias fachadas cerca. Elige la que tienes delante». Mostrar las pistas visuales. |
-| Cámara rechazada | «Seguimos por voz. Puedes describir el detalle». Mantener cerrada la pista de vídeo. |
-| Se interrumpe la descarga | «No se ha completado la descarga». Mantener la versión anterior si existe. Dejar reintentar. |
-| Sin red o sin invitación | «Puedes consultar las preguntas del paseo». Mostrar fichas y textos guardados. |
-| Límite cercano | A diez segundos del fin, aviso visual y accesible sin tapar la respuesta. A cero, cerrar y ofrecer texto. |
-| Cambio de app, llamada entrante o pantalla bloqueada | Pausar, cerrar medios y detener seguimiento al detectar la interrupción. Al volver, mostrar **Reanudar**. Ningún permiso reactiva la captura por sí solo. |
-| Alguien corrige el edificio | Cerrar la conversación, mostrar el selector y empezar otra con contexto limpio solo si se solicita. |
-| Duda sobre una fuente | «La ficha no permite confirmarlo». Ofrecer el hecho más cercano respaldado y su procedencia. |
+- **«Hay varias posibilidades. ¿En qué ciudad o país estás?»** Sin elección, no arrancar la historia del primer resultado.
+- **«No reconozco el lugar con suficiente seguridad».** Ofrecer escribir el nombre de la placa o ampliar la zona. La proximidad y el encuadre son pistas.
+- **«He encontrado referencias al edificio, pero ninguna explica ese símbolo».** Mostrar el dato respaldado y permitir concretar la pregunta.
+- **«No puedo confirmar el horario de hoy».** Ofrecer el enlace oficial cuando exista. No convertir la última consulta guardada en garantía de apertura.
+- **«Sin conexión. Puedes leer tus visitas guardadas».** Con caché vacía, ofrecer reintento al recuperar señal. Mantener el lugar escrito en memoria mientras dure la pantalla. Sin cargos de búsqueda diferidos.
+- **«Has agotado la conversación de este paseo».** Volver al texto. El saldo de voz y el de investigación se calculan por separado. Con todo el presupuesto consumido, solo lectura de lo disponible.
 
-## Criterios de diseño y accesibilidad
+## Atención y accesibilidad
 
-- Lectura exterior con controles de al menos 48 × 48 píxeles CSS como objetivo de diseño, foco visible y texto ampliable al 200 %. Probar en vertical desde 320 píxeles de ancho y en horizontal.
-- Mostrar el nombre de la parada y el estado del micro con texto e icono. Anunciar cambios de estado al lector de pantalla sin leer el contador cada segundo.
-- Permitir disfrutar de las seis piezas leyendo. Para Live, si los subtítulos no están disponibles, avisar antes de conectar y ofrecer las preguntas preparadas.
-- Respetar reducción de movimiento, silenciamiento y pausas. No arrancar el altavoz al acercarse a una parada ni al desconectar auriculares. Validar en cada navegador qué cambios de salida se pueden detectar.
-- Reproducir solo tras un gesto. Una sugerencia discreta por parada, sin alertas sonoras al cruzar la calle. Proponer mostrar detalles únicamente estando parado.
-- La ficha de fuentes conserva título y organismo sin red. Abrir el enlace externo exige conexión y una acción consciente.
+Probar ancho desde 320 píxeles CSS, zoom al 200 %, contraste exterior, controles de al menos 48 × 48 píxeles, navegación por teclado y lector de pantalla. Ofrecer texto equivalente y foco visible. Anunciar permisos y tiempo restante sin leer el contador cada segundo. No depender solo del color.
+
+La cámara empieza apagada. Pedir al visitante que se detenga y evite encuadrar personas y documentos. Al ocultarse la app, pausar, cancelar trabajos en cola y cerrar Live. Reanudar solo con un gesto. La interfaz permitirá **Silenciar** también en el [modo documental](preparacion.md).
