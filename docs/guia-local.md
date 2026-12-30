@@ -15,6 +15,13 @@ Desde la raíz, con Node.js 24.12 o posterior y npm, ejecutar `npm ci` y `npm ru
 
 `npm run build` compila y `npm start` arranca con el archivo vacío. `npm start -- --archivo ruta.private.json` admite un archivo externo con la estructura del [ejemplo](../examples/archivo.json). Cada ficha declara identidad, título, identificador y hechos. La zona, `expiresAt` en milisegundos Unix y `save` son opcionales. Un pase válido permite leer las fichas del archivo. Usar solo datos ficticios aptos para compartir. El contenido se carga al arrancar y queda fuera del paquete web. Nunca usar referencias de QA como datos del producto.
 
+<details>
+<summary>Ver la parada ficticia en Chromium a 320 píxeles de ancho</summary>
+
+![El Faro del Azahar con dos pasajes citados, la fecha de consulta, el aviso de voz no disponible y el botón Guardar.](guia-relato.png)
+
+</details>
+
 ## Operación local
 
 El servicio solo escucha en IPv4 de bucle local. `PORT` cambia el puerto. `PLACES=off` desactiva candidatos y deja la identificación manual. `RESEARCH=off` conserva lecturas de caché vigentes y rechaza investigaciones nuevas. No hay transporte a proveedores, credenciales, cámara, micrófono ni despliegue. El navegador o el sistema operativo pueden usar servicios propios para determinar la ubicación si se autoriza.

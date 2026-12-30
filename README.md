@@ -17,7 +17,9 @@ La simulación funciona sin claves ni llamadas de pago. `npm start` después de 
 
 [Plan de entregas](docs/roadmap.md) · [Cómo investiga la guía](docs/investigacion.md) · [Tareas en GitHub](https://github.com/alvarovillalbaa/travel-companion/issues)
 
-![Maqueta del objetivo de producto. Búsqueda libre o ubicación opcional, relato con fuente y conversación con la cámara apagada.](docs/pantallas.svg)
+![La guía en ejecución local. El viajero puede buscar un lugar, compartir la ubicación o introducirlo a mano.](docs/guia-escritorio.png)
+
+[Ver el relato con sus fuentes en pantalla estrecha](docs/guia-relato.png) · [Ver la maqueta del objetivo de producto](docs/pantallas.svg)
 
 ## Objetivo del producto
 
