@@ -20,6 +20,8 @@
 
 ## Controles de Cartagena · #2
 
+La [matriz de factualidad](../tests/factualidad/README.md) codifica estas preguntas y añade homónimos, falta de evidencia y destinos fuera de España. El [control de aislamiento](../tests/factualidad/README.md#congelar-y-probar-destinos-nuevos) permite congelar las cuatro exportaciones antes de seleccionar otros lugares.
+
 El paseo original *Tres fachadas, tres pistas* aporta respuestas contrastables para detectar regresiones. No hace falta visitar Cartagena para abrir otro destino. Los [guiones anteriores](https://github.com/alvarovillalbaa/travel-companion/blob/0e4b6a863088282cfb246cd3f422f1c5eae77829/docs/piloto.md) quedan en el historial del proyecto.
 
 ### Palacio Consistorial
