@@ -24,9 +24,13 @@ La guía se construye alrededor de una consulta. El primer destino lo elige el v
 
 Una visitante pregunta por «Casa Cervantes». La guía aclara la ciudad. Tras confirmar **Cartagena, España**, investiga el edificio y propone fijarse en sus miradores blancos. La referencia municipal queda junto al texto. La visitante pulsa **Preguntar**, consulta quién diseñó la fachada y vuelve a la narración. Si falta información sobre un símbolo, el guía lo reconoce. La [referencia del ejemplo](docs/piloto.md) queda fuera del producto.
 
+## Controles de factualidad
+
+La [matriz de 16 casos](tests/factualidad/README.md) permite comprobar hechos, citas y ambigüedades con Python y sin conexión. Incluye una tanda simulada con seis errores deliberados. Para ejecutar las pruebas desde la raíz, usa `python3 -B -m unittest discover -s tests/factualidad -v`.
+
 ## Por dónde empezar
 
-1. [#1 · Probar la experiencia con cinco viajeros](https://github.com/alvarovillalbaa/travel-companion/issues/1) y [#2 · Preparar controles independientes](https://github.com/alvarovillalbaa/travel-companion/issues/2).
+1. [#1 · Probar la experiencia con cinco viajeros](https://github.com/alvarovillalbaa/travel-companion/issues/1) y [#2 · Revisar los controles independientes](https://github.com/alvarovillalbaa/travel-companion/issues/2).
 2. Construir la visita mínima con búsqueda, confirmación, referencias pulsables y lectura local. [#14 · Probarla sin catálogo](https://github.com/alvarovillalbaa/travel-companion/issues/14) en dos destinos elegidos en ese momento.
 3. [#8 · Conectar GPT-Live](https://github.com/alvarovillalbaa/travel-companion/issues/8) y [#9 · Añadir vídeo voluntario](https://github.com/alvarovillalbaa/travel-companion/issues/9). Medir si mejoran el paseo antes de activar la anticipación de paradas.
 

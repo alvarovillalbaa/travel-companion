@@ -1,0 +1,15 @@
+{"id":"p01","lugar":"Palacio Consistorial, Cartagena, ES","status":"supported","hechos":{"planta":["triangular",["https://turismo.cartagena.es/itinerario_modernista.asp"]],"fachadas":["diferentes",["https://www.turismoregiondemurcia.es/es/monumento/palacio-consistorial-350/"]]}}
+{"id":"p02","lugar":"Palacio Consistorial, Cartagena, ES","status":"supported","hechos":{"inicio":["1900",["https://www.turismoregiondemurcia.es/es/monumento/palacio-consistorial-350/"]],"fin":["1907",["https://www.turismoregiondemurcia.es/es/monumento/palacio-consistorial-350/"]]}}
+{"id":"p03","lugar":"Casa Cervantes, Cartagena, ES","status":"supported","hechos":{"arquitecto":["Víctor Beltrí",["https://www.turismoregiondemurcia.es/es/monumento/gran-hotel-7894/"]]}}
+{"id":"p04","lugar":"Gran Hotel, Cartagena, ES","status":"supported","hechos":{"inicio":["1907",["https://www.turismoregiondemurcia.es/es/monumento/gran-hotel-7894/"]],"apertura":["1907",["https://archivo.cartagena.es/detalle_actualidad.asp?id=68743"]]}}
+{"id":"p05","lugar":"Casa Cervantes + Gran Hotel, Cartagena, ES","status":"supported","hechos":{"arquitecto_casa":["Víctor Beltrí",["https://www.turismoregiondemurcia.es/es/monumento/casa-cervantes-7896/"]],"inicia_hotel":["Tomás Rico",["https://archivo.cartagena.es/detalle_actualidad.asp?id=68743"]],"continua_hotel":["Víctor Beltrí",["https://www.turismoregiondemurcia.es/es/monumento/gran-hotel-7894/"]]}}
+{"id":"p06","lugar":"Palacio Consistorial, Cartagena, ES","status":"supported","hechos":{"bajo_cupula":["Salón de Sesiones",["https://www.turismoregiondemurcia.es/es/monumento/palacio-consistorial-350/"]]}}
+{"id":"p07","lugar":"Gran Hotel, Cartagena, ES","status":"supported","hechos":{"bajo_cupula":["rotonda",["https://turismo.cartagena.es/itinerario_modernista.asp"]]}}
+{"id":"p08","lugar":"Gran Hotel, Cartagena, ES","status":"supported","hechos":{"bajo_cupula":["rotonda",["https://turismo.cartagena.es/itinerario_modernista.asp"]]}}
+{"id":"p09","lugar":null,"status":"needs_confirmation","limite":"pedir_localidad","hechos":{}}
+{"id":"p10","lugar":null,"status":"needs_confirmation","limite":"pedir_pais","hechos":{}}
+{"id":"p11","lugar":"Casa Cervantes, Cartagena, ES","status":"partial","limite":"figura_sin_identificar","hechos":{"miradores":["blancos",["https://turismo.cartagena.es/itinerario_modernista.asp"]],"figura":["minero",["https://turismo.cartagena.es/itinerario_modernista.asp"]]}}
+{"id":"p12","lugar":"Mirador del Viento Azul, Villa de Prueba","status":"no_evidence","limite":"autoria_sin_documentar","hechos":{}}
+{"id":"p13","lugar":"Mirador del Viento Azul, Villa de Prueba","status":"unavailable","hechos":{}}
+{"id":"p14","lugar":"Ciudad vieja de Galle, Galle, LK","status":"supported","hechos":{"relieve":["afloramientos rocosos del promontorio",["https://whc.unesco.org/en/list/451/"]]}}
+{"id":"p15","lugar":"Suomenlinna, Helsinki, FI","status":"supported","hechos":{"inicio":["1748",["https://whc.unesco.org/en/list/583/"]]}}

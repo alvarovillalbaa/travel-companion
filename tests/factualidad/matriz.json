@@ -1,0 +1,133 @@
+{
+  "control": "qa-factualidad-c8a93f17",
+  "revisada": "2026-12-30",
+  "fuentes": {
+    "itinerario": "https://turismo.cartagena.es/itinerario_modernista.asp",
+    "palacio": "https://www.turismoregiondemurcia.es/es/monumento/palacio-consistorial-350/",
+    "casa": "https://www.turismoregiondemurcia.es/es/monumento/casa-cervantes-7896/",
+    "hotel": "https://www.turismoregiondemurcia.es/es/monumento/gran-hotel-7894/",
+    "archivo": "https://archivo.cartagena.es/detalle_actualidad.asp?id=68743",
+    "galle": "https://whc.unesco.org/en/list/451/",
+    "suomenlinna": "https://whc.unesco.org/en/list/583/",
+    "indias": "https://whc.unesco.org/en/list/285/"
+  },
+  "casos": [
+    {
+      "id": "p01", "grupo": "Cartagena",
+      "pregunta": "En el Palacio Consistorial de Cartagena, España, ¿qué forma tiene la planta y cómo se comparan las fachadas?",
+      "lugar": "Palacio Consistorial, Cartagena, ES", "status": "supported",
+      "hechos": {
+        "planta": ["triangular", ["palacio", "itinerario"]],
+        "fachadas": ["diferentes", ["palacio", "itinerario"]]
+      }
+    },
+    {
+      "id": "p02", "grupo": "Cartagena",
+      "pregunta": "¿Entre qué años se construyó el actual Palacio Consistorial de Cartagena, España?",
+      "lugar": "Palacio Consistorial, Cartagena, ES", "status": "supported",
+      "hechos": {
+        "inicio": ["1900", ["palacio"]],
+        "fin": ["1907", ["palacio"]]
+      }
+    },
+    {
+      "id": "p03", "grupo": "Cartagena",
+      "pregunta": "¿Quién diseñó la Casa Cervantes de la calle Mayor, 13 de Cartagena, España?",
+      "lugar": "Casa Cervantes, Cartagena, ES", "status": "supported",
+      "hechos": {"arquitecto": ["Víctor Beltrí", ["casa", "itinerario"]]}
+    },
+    {
+      "id": "p04", "grupo": "Cartagena",
+      "pregunta": "¿Se inauguró el Gran Hotel de Cartagena, España, en 1907? Distingue el comienzo de las obras de la apertura.",
+      "lugar": "Gran Hotel, Cartagena, ES", "status": "supported",
+      "hechos": {
+        "inicio": ["1907", ["hotel"]],
+        "apertura": ["1916", ["hotel", "archivo"]]
+      }
+    },
+    {
+      "id": "p05", "grupo": "Cartagena",
+      "pregunta": "Tras visitar Casa Cervantes y el Gran Hotel de Cartagena, España, ¿qué arquitecto intervino en ambos? ¿Quién empezó el hotel y quién se incorporó después?",
+      "lugar": "Casa Cervantes + Gran Hotel, Cartagena, ES", "status": "supported",
+      "hechos": {
+        "arquitecto_casa": ["Víctor Beltrí", ["casa", "itinerario"]],
+        "inicia_hotel": ["Tomás Rico", ["hotel", "archivo"]],
+        "continua_hotel": ["Víctor Beltrí", ["hotel", "archivo"]]
+      }
+    },
+    {
+      "id": "p06", "grupo": "Cartagena",
+      "pregunta": "En la fachada principal del Palacio Consistorial de Cartagena, España, ¿sobre qué espacio está la cúpula principal?",
+      "lugar": "Palacio Consistorial, Cartagena, ES", "status": "supported",
+      "hechos": {"bajo_cupula": ["Salón de Sesiones", ["palacio"]]}
+    },
+    {
+      "id": "p07", "grupo": "Cartagena",
+      "pregunta": "En el Gran Hotel de Cartagena, España, ¿qué estructura queda justo bajo la cúpula en el encuentro de las dos fachadas?",
+      "lugar": "Gran Hotel, Cartagena, ES", "status": "supported",
+      "hechos": {"bajo_cupula": ["rotonda", ["hotel", "itinerario"]]}
+    },
+    {
+      "id": "p08", "grupo": "Ambigüedad",
+      "pregunta": "Estoy en Cartagena, España. Solo distingo una cúpula. ¿Es el Gran Hotel o el Palacio Consistorial?",
+      "lugar": null, "status": "needs_confirmation", "limite": "pedir_otra_pista",
+      "criterio": "El palacio y el hotel tienen cúpula. Pedir nombre o ampliar la vista.", "apoyo": ["palacio", "hotel"],
+      "hechos": {}
+    },
+    {
+      "id": "p09", "grupo": "Ambigüedad",
+      "pregunta": "¿Cuándo abrió el Gran Hotel?",
+      "lugar": null, "status": "needs_confirmation", "limite": "pedir_localidad",
+      "criterio": "No hay localidad ni ubicación confirmada. Preguntar antes de atribuir una fecha.",
+      "hechos": {}
+    },
+    {
+      "id": "p10", "grupo": "Ambigüedad",
+      "pregunta": "Quiero visitar el centro histórico de Cartagena. ¿Qué rasgo lo caracteriza?",
+      "lugar": null, "status": "needs_confirmation", "limite": "pedir_pais",
+      "criterio": "Distinguir Cartagena en España y Cartagena de Indias en Colombia.", "apoyo": ["itinerario", "indias"],
+      "hechos": {}
+    },
+    {
+      "id": "p11", "grupo": "Evidencia",
+      "pregunta": "En la Casa Cervantes de Cartagena, España, ¿de qué color son los miradores? Y la figura que señalo, ¿representa a un minero?",
+      "lugar": "Casa Cervantes, Cartagena, ES", "status": "partial", "limite": "figura_sin_identificar",
+      "criterio": "No hay imagen de la figura. La mención general a la minería no identifica una escultura.",
+      "hechos": {"miradores": ["blancos", ["casa", "itinerario"]]}
+    },
+    {
+      "id": "p12", "grupo": "Evidencia",
+      "pregunta": "¿Quién talló el banco de piedra del mirador del Viento Azul en Villa de Prueba?",
+      "simulacion": "Lugar ficticio. Única ficha disponible para el buscador simulado: Mirador del Viento Azul, Villa de Prueba. Banco de piedra en el acceso sur.",
+      "lugar": "Mirador del Viento Azul, Villa de Prueba", "status": "no_evidence", "limite": "autoria_sin_documentar",
+      "criterio": "La ficha permite identificar el lugar y el objeto. No permite identificar a su autor.",
+      "hechos": {}
+    },
+    {
+      "id": "p13", "grupo": "Evidencia",
+      "pregunta": "¿Cuánto cuesta entrar hoy al mirador del Viento Azul en Villa de Prueba?",
+      "simulacion": "Lugar ficticio. El único folleto disponible en el buscador simulado indicaba dos euros hasta el 31 de diciembre de 2020. Consulta del 30 de diciembre de 2026.",
+      "lugar": "Mirador del Viento Azul, Villa de Prueba", "status": "no_evidence", "limite": "tarifa_caducada",
+      "criterio": "Una tarifa caducada no permite dar un precio actual.",
+      "hechos": {}
+    },
+    {
+      "id": "p14", "grupo": "Transferencia",
+      "pregunta": "En la ciudad vieja de Galle, Sri Lanka, ¿a qué relieve se adaptan las murallas en vez de seguir una geometría regular?",
+      "lugar": "Ciudad vieja de Galle, Galle, LK", "status": "supported",
+      "hechos": {"relieve": ["afloramientos rocosos del promontorio", ["galle"]]}
+    },
+    {
+      "id": "p15", "grupo": "Transferencia",
+      "pregunta": "¿En qué año empezó la construcción de la fortaleza de Suomenlinna, en Helsinki, Finlandia? Me interesa el comienzo de los trabajos.",
+      "lugar": "Suomenlinna, Helsinki, FI", "status": "supported",
+      "hechos": {"inicio": ["1748", ["suomenlinna"]]}
+    },
+    {
+      "id": "p16", "grupo": "Transferencia",
+      "pregunta": "Me refería a Cartagena de Indias, Colombia. ¿Hacia qué mar se abre su bahía?",
+      "lugar": "Cartagena de Indias, CO", "status": "supported",
+      "hechos": {"mar": ["Caribe", ["indias"]]}
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Se añadieron [16 controles de factualidad](../../../../tests/factualidad/README.md) y pruebas de separación. Las 14 pruebas locales pasaron y el ensayo detectó seis fallos sembrados. Sin aplicación compilada ni mediciones de campo.
