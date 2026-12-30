@@ -34,10 +34,14 @@ def normalizar(valor):
 
 
 def comprobar_cita(cita):
-    if not texto(cita) or any(letra.isspace() for letra in cita):
+    if not texto(cita) or any(c.isspace() or not c.isprintable() or c == "\\" for c in cita):
         return False
-    url = urlsplit(cita)
-    return url.scheme == "https" and url.hostname and url.username is None
+    try:
+        url = urlsplit(cita)
+        return bool(url.scheme == "https" and url.hostname and url.username is None
+                    and url.port != 0 and not url.netloc.endswith(":"))
+    except ValueError:
+        return False
 
 
 def leer_matriz(ruta=MATRIZ):

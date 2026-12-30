@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -40,12 +41,24 @@ def marcas(matrices):
     return {compacto(clave) for clave in claves}
 
 
+def listar(carpeta):
+    # rglob puede omitir subcarpetas que no se han podido leer.
+    def fallar(error):
+        raise error
+
+    for raiz, subcarpetas, ficheros in os.walk(carpeta, onerror=fallar):
+        for nombre in sorted(subcarpetas + ficheros):
+            yield Path(raiz) / nombre
+
+
 def inspeccionar(raiz, matrices, *, exportacion):
     exigir(raiz.is_dir() and not raiz.is_symlink(), "Raíz ausente o enlazada")
     canales = CANALES if exportacion else (*CANALES, "apps", "packages", "public")
     if exportacion:
         exigir({p.name for p in raiz.iterdir()} == set(CANALES), "Se requieren exactamente los cuatro canales")
     detectar = marcas(matrices)
+    aisladas = {compacto(valor) for m in matrices for caso in m["casos"]
+                for valor, _ in caso["hechos"].values()} - {""}
     archivos = {}
     hallazgos = []
     for canal in canales:
@@ -55,7 +68,7 @@ def inspeccionar(raiz, matrices, *, exportacion):
             continue
         exigir(carpeta.is_dir(), f"Falta el canal {canal}")
         cantidad = 0
-        for ruta in sorted(carpeta.rglob("*")):
+        for ruta in listar(carpeta):
             nombre = ruta.relative_to(raiz).as_posix()
             exigir(not ruta.is_symlink(), f"Enlace sin inspeccionar: {nombre}")
             if ruta.is_dir():
@@ -65,7 +78,8 @@ def inspeccionar(raiz, matrices, *, exportacion):
             texto = contenido.decode("utf-8")
             exigir("\x00" not in texto, f"Exportar como texto: {nombre}")
             muestra = compacto(nombre + "\n" + texto)
-            if any(marca in muestra for marca in detectar):
+            if (any(marca in muestra for marca in detectar) or
+                    any(compacto(linea) in aisladas for linea in texto.splitlines())):
                 hallazgos.append(nombre)
             archivos[nombre] = hashlib.sha256(contenido).hexdigest()
             cantidad += bool(texto.strip())

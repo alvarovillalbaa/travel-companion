@@ -88,6 +88,12 @@ class Anotaciones(unittest.TestCase):
             with self.subTest(lote=lote), self.assertRaises(ValueError):
                 evaluar.leer_respuestas(lote, self.matriz)
 
+    def test_rechazar_referencias_invalidas_en_la_clave_externa(self):
+        for url in ("https://ejemplo.org:99999", "https://ejemplo.org:abc",
+                    r"https://ejemplo.org\otro", "https://ejemplo.org:"):
+            with self.subTest(url=url):
+                self.assertFalse(evaluar.comprobar_cita(url))
+
     def test_admitir_otro_destino_sin_tocar_el_codigo(self):
         with tempfile.TemporaryDirectory() as carpeta:
             ruta = Path(carpeta) / "otra.json"
@@ -146,6 +152,27 @@ class Separacion(unittest.TestCase):
     def test_respuesta_solitaria_sin_pregunta(self):
         (self.raiz / "prompts" / "texto").write_text("VICTOR   BELTRI", encoding="utf-8")
         self.assertEqual(ejecutar(aislamiento, "--exportacion", self.raiz)[0], 1)
+
+    def test_detectar_respuesta_de_una_palabra_o_fecha_en_una_linea(self):
+        ruta = self.raiz / "indices" / "datos"
+        for valor in ('"Caribe"', "1916"):
+            ruta.write_text("[]\n" + valor, encoding="utf-8")
+            self.assertEqual(ejecutar(aislamiento, "--exportacion", self.raiz)[0], 1)
+        ruta.write_text("El código 1916 no es una clave aislada", encoding="utf-8")
+        self.assertEqual(ejecutar(aislamiento, "--exportacion", self.raiz)[0], 0)
+
+    def test_rechazar_inspeccion_si_una_subcarpeta_no_se_pudo_leer(self):
+        original = aislamiento.os.scandir
+        oculta = self.raiz / "cliente" / "paquete"
+        oculta.mkdir()
+
+        def simular(ruta):
+            if Path(ruta) == oculta:
+                raise PermissionError("paquete sin permiso")
+            return original(ruta)
+
+        with patch.object(aislamiento.os, "scandir", simular):
+            self.assertEqual(ejecutar(aislamiento, "--exportacion", self.raiz)[0], 2)
 
     def test_rechazar_canal_vacio_binario_o_enlazado(self):
         ruta = self.raiz / "indices" / "datos"
