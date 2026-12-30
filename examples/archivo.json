@@ -1,0 +1,30 @@
+[
+  {
+    "place":{"name":"Faro del Azahar","city":"Puerto de Bruma","country":"Islas de la Sal"},
+    "area":{"lat":37.351,"lon":-0.939},
+    "id":"bitacora",
+    "title":"Bitácora de Bruma · El faro",
+    "facts":[
+      {"topic":"detalle","tag":"ventanas","text":"Fíjate en las tres ventanas de cobre. Cada una mira hacia un arrecife distinto."},
+      {"topic":"historia","tag":"año","text":"En 1882, las familias de los pescadores levantaron la primera torre con piedras del muelle."}
+    ]
+  },
+  {
+    "place":{"name":"Faro del Azahar","city":"Costa Serena","country":"Islas de la Sal"},
+    "area":{"lat":37.352,"lon":-0.941},
+    "id":"mar",
+    "title":"Museo de la Mar · Torres de señales",
+    "facts":[
+      {"topic":"detalle","tag":"color","text":"Busca una franja color azafrán en la galería. Los barcos la reconocían desde la bahía."},
+      {"topic":"historia","tag":"año","text":"La torre se encendió por primera vez en 1921, cuando abrió la escuela de navegación."}
+    ]
+  },
+  {
+    "place":{"name":"Mercado de las Velas","city":"Puerto de Bruma","country":"Islas de la Sal"},
+    "id":"mercado",
+    "title":"Cuaderno del puerto · El mercado",
+    "facts":[
+      {"topic":"detalle","tag":"tejado","text":"El tejado parece una vela desplegada. Mira cómo cambia de altura sobre cada puesto."}
+    ]
+  }
+]
