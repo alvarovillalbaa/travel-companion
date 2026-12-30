@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from shutil import copy2, copytree
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
@@ -16,7 +17,10 @@ with TemporaryDirectory() as carpeta:
         (raiz / nombre).mkdir()
     copy2(ROOT / "packages/research/recordings.ts", raiz / "prompts")
     copy2(ROOT / "examples/archivo.json", raiz / "indices")
-    (raiz / "caches/inicial.json").write_text("[]", encoding="utf-8")
+    subprocess.run(
+        ["node", ROOT / "tests/guia/export-cache.ts", raiz / "indices/archivo.json", raiz / "caches"],
+        cwd=ROOT, check=True,
+    )
     informe = inspeccionar(raiz, [leer_matriz()], exportacion=True)
     print(json.dumps(informe, ensure_ascii=False))
     if informe["coincidencias"]:
