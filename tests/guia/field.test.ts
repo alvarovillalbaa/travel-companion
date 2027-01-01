@@ -64,6 +64,27 @@ test('las paradas rápidas adaptan dos retos y respetan un lugar escrito a mano'
   }
 })
 
+const visionModel = { capabilities: ['completion', 'vision'], details: { format: 'gguf' } }
+const show = 'http://127.0.0.1:11434/api/show'
+
+test('rechaza alias remotos o modelos sin capacidad visual antes de enviar el JPEG', async () => {
+  for (const metadata of [
+    { ...visionModel, remote_host: 'https://example.invalid' },
+    { ...visionModel, remote_model: 'remote' },
+    { ...visionModel, capabilities: ['completion'] },
+    { ...visionModel, details: {} },
+    {},
+  ]) {
+    const calls: unknown[] = []
+    const provider = fieldProviders('alias', async (url, init) => {
+      calls.push([url, JSON.parse(String(init?.body)), init?.redirect])
+      return Response.json(metadata)
+    })
+    await assert.rejects(provider.recognize('data:image/jpeg;base64,/9j/AAAA', new AbortController().signal))
+    assert.deepEqual(calls, [[show, { model: 'alias' }, 'error']])
+  }
+})
+
 test('el servidor limita y separa foto, hipótesis y consulta bibliográfica', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'travel-field-'))
   writeFileSync(join(dir, 'index.html'), 'prueba')
@@ -86,6 +107,10 @@ test('el servidor limita y separa foto, hipótesis y consulta bibliográfica', a
       })
     }
     const input = JSON.parse(String(init?.body))
+    if (url === show) {
+      assert.deepEqual(input, { model: 'local-demo' })
+      return Response.json(visionModel)
+    }
     assert.equal(url, 'http://127.0.0.1:11434/api/generate')
     assert.equal(input.images[0], '/9j/AAAA')
     assert.ok(!JSON.stringify(input).includes('private'))
@@ -123,11 +148,11 @@ test('el servidor limita y separa foto, hipótesis y consulta bibliográfica', a
   const result = await post('recognize', payload, cookie, key)
   assert.deepEqual((await result.json()).value, { candidate: 'Puente', detail: 'Arco de piedra' })
   assert.equal((await post('recognize', payload, cookie, key)).status, 409)
-  assert.equal(seen.length, 1)
+  assert.deepEqual(seen, [show, 'http://127.0.0.1:11434/api/generate'])
   const research = await post('references', { ...payload, term: 'Puente' }, cookie)
   assert.deepEqual((await research.json()).value, [{ title: 'Puente', page: 82 }])
   assert.equal((await post('recognize', payload, cookie)).status, 429)
-  assert.equal(seen.length, 2)
+  assert.equal(seen.length, 3)
   assert.deepEqual(budget.pending(), [])
 })
 
@@ -135,6 +160,8 @@ test('visión está apagada por defecto y permite abstenerse', async () => {
   const signal = new AbortController().signal
   await assert.rejects(fieldProviders().recognize('', signal), { status: 503 })
   assert.throws(() => fieldProviders('model:cloud'))
-  const provider = fieldProviders('example', async () => Response.json({ response: '{}' }))
+  const provider = fieldProviders('example', async (url) =>
+    Response.json(url === show ? visionModel : { response: '{}' }),
+  )
   assert.equal(await provider.recognize('data:image/jpeg;base64,/9j/AAAA', signal), null)
 })

@@ -238,16 +238,31 @@ function GuideApp() {
       return
     try {
       setNotes(await notebook('clear'))
-      restart()
-      setMessage('Cuaderno borrado.')
-      if (online && credit !== null)
-        await fetch('/api/end', {
-          method: 'POST',
-          body: '{}',
-          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
-        })
     } catch {
-      setMessage('No se pudo completar el borrado. Vuelve a intentarlo.')
+      return setMessage('No se pudo completar el borrado. Vuelve a intentarlo.')
+    }
+    // The local transaction has committed. A failed session cleanup must
+    // never prompt the traveller to erase the notebook a second time.
+    restart()
+    setMessage('Cuaderno borrado.')
+    if (!online || credit === null) return
+    const control = new AbortController()
+    pending.current = control
+    const timeout = setTimeout(() => control.abort(), 4000)
+    try {
+      const response = await fetch('/api/end', {
+        method: 'POST',
+        body: '{}',
+        signal: control.signal,
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+      })
+      if (!response.ok) throw Error()
+    } catch {
+      if (pending.current === control)
+        setMessage('Cuaderno borrado en este dispositivo. No se pudo confirmar el cierre de la visita en el servidor.')
+    } finally {
+      clearTimeout(timeout)
+      if (pending.current === control) pending.current = null
     }
   }
 

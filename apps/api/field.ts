@@ -15,6 +15,26 @@ export function fieldProviders(model?: string, request = fetch) {
         !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(input)
       )
         throw new Problem(400, 'Se necesita una foto JPEG reducida.')
+      // An innocuous alias can point at a remote model. Inspect it again for
+      // every photo, sending only the model name until the check succeeds.
+      const info = await request('http://127.0.0.1:11434/api/show', {
+        method: 'POST',
+        signal,
+        redirect: 'error',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model }),
+      })
+      const metadata = info.ok ? await info.json() : null
+      if (
+        !metadata ||
+        metadata.remote_host != null ||
+        metadata.remote_model != null ||
+        !['gguf', 'safetensors'].includes(metadata.details?.format) ||
+        !Array.isArray(metadata.capabilities) ||
+        !metadata.capabilities.includes('vision')
+      )
+        throw new Problem(503, 'No se pudo confirmar un modelo visual local. No se envió la foto a Ollama.')
+      signal.throwIfAborted()
       const result = await request('http://127.0.0.1:11434/api/generate', {
         method: 'POST',
         signal,

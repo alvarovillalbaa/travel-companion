@@ -28,7 +28,9 @@ Para activar **Consultar Ollama**, configura un [modelo visual](https://docs.oll
 TRAVEL_OLLAMA_MODEL=gemma3:4b npm start
 ```
 
-El servidor llama a [generate](https://docs.ollama.com/api/generate) en `127.0.0.1:11434` sin aceptar URLs del cliente. Comprueba que tu instalación usa inferencia local. Solo al pulsar el botón se envía la imagen reducida. El resultado incluye un candidato y una pista visual, o una abstención. Para buscar el candidato fuera del dispositivo hay que revisar el nombre y confirmar una consulta independiente. Las páginas, las notas y el contenido de las fotos nunca se ejecutan como acciones.
+Usa una instancia de confianza en `127.0.0.1:11434`. Antes de enviar cada foto a [generate](https://docs.ollama.com/api/generate), la guía consulta `/api/show` con el nombre del modelo, sin imágenes ni notas. Si Ollama declara un destino remoto o no confirma un formato local compatible (GGUF o Safetensors) con capacidad visual, la guía interrumpe la consulta. Este control depende de los metadatos de Ollama. Para bloquear la inferencia remota en el propio servidor, configura [`OLLAMA_NO_CLOUD=1`](https://docs.ollama.com/faq) en el proceso de Ollama y reinícialo.
+
+Solo al pulsar el botón se solicita la identificación de la imagen reducida. El resultado incluye un candidato y una pista visual, o una abstención. Para buscar el candidato fuera del dispositivo hay que revisar el nombre y confirmar una consulta independiente. Las páginas, las notas y el contenido de las fotos nunca se ejecutan como acciones.
 
 Ambas consultas exigen un pase vigente, consentimiento por petición y una unidad del saldo local. Hay un máximo de una consulta de campo simultánea y 14 segundos de espera en servidor. Un error de proveedor devuelve la unidad. Las consultas no se añaden a la caché compartida ni a los relatos de la guía. La verificación de hechos del relato sigue separada. El archivo autónomo solo ofrece las funciones locales.
 
