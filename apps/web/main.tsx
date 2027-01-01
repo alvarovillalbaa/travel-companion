@@ -5,17 +5,33 @@ import type { Place, Visit, Finding, Passage, Topic } from '../../packages/domai
 import { approximate } from '../../packages/places/search.ts'
 import { notebook } from './storage.ts'
 import type { Note } from './storage.ts'
+import { Field } from './field.tsx'
 import { Player } from './player.tsx'
 import './style.css'
 
+const bundled =
+  location.pathname.endsWith('/explorar.html') || !!document.querySelector('meta[name=field-only]')
+const launchField = bundled || location.hash === '#explorar'
+
 type Screen =
-  'search' | 'manual' | 'choose' | 'confirm' | 'story' | 'question' | 'saved' | 'copy' | 'permission'
+  | 'search'
+  | 'manual'
+  | 'choose'
+  | 'confirm'
+  | 'story'
+  | 'question'
+  | 'saved'
+  | 'copy'
+  | 'permission'
+  | 'field'
 const label = (p: Place) => p.city + ' · ' + p.country
 const stamp = (time: number) =>
   new Date(time).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })
 
 function GuideApp() {
-  const [screen, setScreen] = useState<Screen>('search')
+  const [screen, setScreen] = useState<Screen>(launchField ? 'field' : 'search')
+  const [vision, setVision] = useState(false)
+  const [fieldStop, setFieldStop] = useState('')
   const [credit, setCredit] = useState<number | null>(null)
   const [example, setExample] = useState('')
   const [query, setQuery] = useState('')
@@ -114,6 +130,7 @@ function GuideApp() {
       throw new Error(data.error)
     }
     setCredit(data.available)
+    if (route === 'status') setVision(data.vision === true)
     if (route === 'status') setExample(data.example ?? '')
     return data.value
   }
@@ -124,7 +141,7 @@ function GuideApp() {
     notebook('list')
       .then(setNotes)
       .catch(() => setMessage('No se pudo abrir el cuaderno de este dispositivo.'))
-    if (navigator.onLine) void refresh()
+    if (navigator.onLine && !launchField) void refresh()
     else setTask('')
     const disconnect = () => {
       cancel()
@@ -132,7 +149,7 @@ function GuideApp() {
     }
     const connect = () => {
       setOnline(true)
-      void refresh()
+      if (!bundled) void refresh()
     }
     const hide = () => {
       if (document.hidden && pending.current) {
@@ -205,7 +222,12 @@ function GuideApp() {
     })
   }
   async function erase() {
-    if (!window.confirm('¿Borrar todas las visitas guardadas en este dispositivo?')) return
+    if (
+      !window.confirm(
+        '¿Borrar todas las visitas y el diario de viaje, incluidas las fotos, misiones y cápsulas?',
+      )
+    )
+      return
     try {
       setNotes(await notebook('clear'))
       restart()
@@ -244,7 +266,21 @@ function GuideApp() {
     )
   }
 
+  function openField(stop = '') {
+    setFieldStop(stop)
+    go('field')
+  }
+
   function content() {
+    if (screen === 'field')
+      return (
+        <Field
+          initialStop={fieldStop}
+          available={online && credit !== null}
+          vision={vision}
+          setCredit={setCredit}
+        />
+      )
     if (task)
       return (
         <>
@@ -458,6 +494,9 @@ function GuideApp() {
           <h1 ref={heading} tabIndex={-1}>
             Mi cuaderno
           </h1>
+          <button className="secondary" onClick={() => openField()}>
+            Abrir diario de viaje
+          </button>
           {notes.length ? (
             notes.map((n) => (
               <button
@@ -481,11 +520,9 @@ function GuideApp() {
           <button className="plain" onClick={restart}>
             Volver a la guía
           </button>
-          {notes.length > 0 && (
-            <button className="link" onClick={erase}>
-              Borrar paseo
-            </button>
-          )}
+          <button className="link" onClick={erase}>
+            Borrar paseo
+          </button>
         </>
       )
     if (screen === 'question')
@@ -596,6 +633,12 @@ function GuideApp() {
             )}
           </>
         )}
+        <button
+          className="secondary"
+          onClick={() => openField([place!.name, place!.city, place!.country].join(', '))}
+        >
+          Anotar en esta parada
+        </button>
         <button className="plain" onClick={restart}>
           Otro lugar
         </button>
@@ -606,13 +649,15 @@ function GuideApp() {
   return (
     <>
       <header>
-        <button className="brand" onClick={restart}>
-          <img src="/compass.svg" alt="" width="42" height="42" />
+        <button className="brand" disabled={bundled} onClick={restart}>
+          <img src="./compass.svg" alt="" width="42" height="42" />
           Travel Companion
         </button>
-        <button className="counter" onClick={() => go('saved')}>
-          Cuaderno · {notes.length}
-        </button>
+        {!bundled && (
+          <button className="counter" onClick={() => go('saved')}>
+            Cuaderno · {notes.length}
+          </button>
+        )}
       </header>
       <main>
         <aside aria-hidden="true">
@@ -624,7 +669,17 @@ function GuideApp() {
         </aside>
         <section>
           <div className="overline">
-            <span>Simulación local</span>
+            <span>{screen === 'field' ? 'De paseo' : 'Simulación local'}</span>
+            {screen !== 'field' && (
+              <button className="diary-link" onClick={() => openField()}>
+                Diario de viaje ↗
+              </button>
+            )}
+            {screen === 'field' && !bundled && (
+              <button className="diary-link" onClick={restart}>
+                Volver a la guía
+              </button>
+            )}
             {credit !== null && (
               <span className={credit < 4 ? 'warning' : ''}>
                 {credit < 4 ? 'Saldo bajo' : 'Saldo'} · {credit} uds.
@@ -650,4 +705,4 @@ function GuideApp() {
 }
 
 createRoot(document.getElementById('root')!).render(<GuideApp />)
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+if (!bundled && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})

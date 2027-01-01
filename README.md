@@ -1,6 +1,12 @@
 # Travel Companion
 
-**Busca un lugar, confirma cuál tienes delante y escucha un relato con fuentes.** La [guía local](docs/guia-local.md) permite probar el recorrido con lugares ficticios. La investigación web, la conversación en directo, la cámara y las pruebas con visitantes siguen pendientes.
+**Busca un lugar, confirma cuál tienes delante y escucha un relato con fuentes.** La [guía local](docs/guia-local.md) permite probar el recorrido con lugares ficticios. El **Diario de viaje** permite guardar fotos, completar misiones y dejar cápsulas sin conexión. La narración de lugares reales con búsqueda verificada, el vídeo continuo y la conversación en directo siguen pendientes.
+
+## Probar el diario con o sin gafas
+
+Ejecuta `npm ci` y `npm run build` con Node 24.12 o posterior. Abre `dist/explorar.html` para usar el diario sin servidor ni claves. Crea una parada, elige una misión y añade una foto. Vuelve a cargarla y pulsa **Buscar parecidos** para comprobar la coincidencia local. También puedes abrir el diario desde una visita de la guía.
+
+La [guía del diario](docs/diario.md) explica cómo conectarlo a Wearables Kit y cómo probar la identificación opcional con Ollama y la búsqueda en Wikipedia.
 
 ## Probar la guía
 

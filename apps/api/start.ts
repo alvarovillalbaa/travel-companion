@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { Budget } from '../../packages/domain/budget.ts'
 import { readArchive } from '../../packages/research/research.ts'
 import { Guide } from './guide.ts'
+import { fieldProviders } from './field.ts'
 import { createApp } from './server.ts'
 
 const args = process.argv.slice(2)
@@ -18,12 +19,12 @@ const guide = new Guide(budget, docs, {
 })
 guide.purge()
 setInterval(() => guide.purge(), 60_000).unref()
-const app = createApp(guide, 'dist', demo)
+const app = createApp(guide, 'dist', demo, fieldProviders(process.env.TRAVEL_OLLAMA_MODEL))
 const port = Number(process.env.PORT ?? 4321)
 app.listen(port, '127.0.0.1', () => {
   const address = app.address()
   if (!address || typeof address === 'string') throw new Error('Dirección local no disponible')
-  console.log('Guía local · Simulación sin llamadas externas')
+  console.log('Guía local · Consultas externas de campo solo a petición')
   console.log('http://127.0.0.1:' + address.port)
   console.log('Pase de un uso · ' + budget.issue())
 })

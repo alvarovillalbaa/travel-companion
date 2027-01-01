@@ -1,0 +1,39 @@
+# Diario de viaje
+
+La parada une recuerdos visuales, misiones y cápsulas. El nombre lo elige el viajero o procede de la visita confirmada. La búsqueda trata como equivalentes las diferencias de mayúsculas y tildes. Para separar dos ciudades homónimas, incluye el país. El diario no requiere coordenadas.
+
+## Cinco minutos para probarlo
+
+1. Ejecuta `npm ci` y `npm run build`. Abre `dist/explorar.html` en un navegador con IndexedDB o en el contenedor nativo. Este archivo incluye la interfaz, el código, la ilustración y los estilos. No necesita servidor, pase, claves ni conexión. Para la aplicación web completa, ejecuta `npm run demo` y utiliza **Diario de viaje** o **Anotar en esta parada**.
+2. En **Anotar** escribe un lugar. Elige una de las cinco **Misiones** de ese lugar. Añade una foto y una nota y pulsa **Completar misión**. El progreso se calcula a partir de los recuerdos guardados. Borrar uno elimina también su contribución.
+3. Vuelve a añadir la misma foto y pulsa **Buscar parecidos**. El dispositivo compara una cuadrícula de 8 × 8 colores con las imágenes visibles del diario. Descarta imágenes planas, resultados muy distintos y empates próximos. Enseña la referencia y la fecha. El parecido no confirma identidades ni sustituye un modelo de visión.
+4. Guarda otra nota como cápsula. El lugar y la fecha siguen visibles. Al alcanzar la hora elegida, el diario muestra la nota, la referencia y la foto. Comprueba el reloj al volver a primer plano y cada 15 segundos. El bloqueo es visual. No hay cifrado, geocerca ni notificaciones.
+5. Busca una nota por el texto o la parada. Si hay una voz española local, puedes escucharla. En **Recuerdos** puedes borrar una entrada. En la guía web, **Cuaderno → Borrar paseo** elimina las visitas y todo el diario en una transacción.
+
+La aplicación reduce la imagen a JPEG de hasta 960 píxeles de lado, sin copiar el archivo original ni sus metadatos EXIF. Acepta imágenes JPEG, PNG y WebP de hasta 18 MB y 50 megapíxeles. La copia permanece en el almacén local del navegador u origen del contenedor, sin sincronización entre dispositivos. El modo privado, cambiar de origen, mover archivos o borrar datos del navegador pueden hacer que pierdas acceso al diario. Guarda tus originales por separado.
+
+## Consultas voluntarias en la aplicación con servidor
+
+La guía escucha en el equipo local. Usa `npm start` después de compilar y canjea el pase de la terminal. **Buscar referencias públicas** permite revisar un término antes de consultar la [API de Wikipedia en español](https://www.mediawiki.org/wiki/API:Search). Solo se envía el término a Wikimedia. Aparecen hasta tres páginas, de las que puedes adjuntar una al recuerdo. Se guarda el identificador de página y el título. El enlace se construye con el dominio fijo. Una referencia elegida no convierte una identificación en un hecho comprobado.
+
+Para activar **Consultar Ollama**, configura un [modelo visual](https://docs.ollama.com/capabilities/vision) ya instalado en el servidor local de Ollama. Ejemplo para una instalación que ya dispone de `gemma3:4b`:
+
+```sh
+TRAVEL_OLLAMA_MODEL=gemma3:4b npm start
+```
+
+El servidor llama a [generate](https://docs.ollama.com/api/generate) en `127.0.0.1:11434` sin aceptar URLs del cliente. Comprueba que tu instalación usa inferencia local. Solo al pulsar el botón se envía la imagen reducida. El resultado incluye un candidato y una pista visual, o una abstención. Para buscar el candidato fuera del dispositivo hay que revisar el nombre y confirmar una consulta independiente. Las páginas, las notas y el contenido de las fotos nunca se ejecutan como acciones.
+
+Ambas consultas exigen un pase vigente, consentimiento por petición y una unidad del saldo local. Hay un máximo de una consulta de campo simultánea y 14 segundos de espera en servidor. Un error de proveedor devuelve la unidad. Las consultas no se añaden a la caché compartida ni a los relatos de la guía. La verificación de hechos del relato sigue separada. El archivo autónomo solo ofrece las funciones locales.
+
+## Wearables Kit
+
+Carga el archivo autónomo en una vista web de confianza con almacenamiento persistente. El contenedor controla permisos, sesión y captura de las gafas. La aplicación no incluye una segunda copia del SDK. Para abrir el diario en la aplicación web, usa `/#explorar`.
+
+- Tras pulsar **Foto con gafas**, el cliente llama a `window.webkit.messageHandlers.wearables.postMessage({action:'photo'})` si el puente está disponible.
+- El contenedor envía un `CustomEvent` de ventana `wearables:capture`. Su campo `detail` contiene `id`, `source`, `occurredAt` en UTC ISO 8601 y `kind`. Para `photo`, adjunta `asset` como imagen JPEG en URL de datos de base64. Para `note`, adjunta `text`. Solo se incorporan al borrador mientras el diario está visible. El viajero decide si guarda.
+- Un evento `wearables:error` con `detail.message` muestra el error. La selección de archivos sigue disponible.
+
+## Comprobaciones
+
+`npm run check` ejecuta la compilación, pruebas de dominio, privacidad, permisos y aislamiento. Para las pruebas de navegador usa `CHROMIUM=/ruta/a/chromium npm run test:browser`. Se simulan el puente nativo, Ollama y Wikimedia. Se comprueban la carga offline sin red, persistencia, lectura, selección de evidencia, consultas separadas, misiones y borrado. Quedan por validar el dispositivo físico, WebKit en iOS y la precisión del modelo visual que instales.

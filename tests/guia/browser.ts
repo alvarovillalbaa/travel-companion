@@ -1,16 +1,30 @@
+import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { once } from 'node:events'
 import { Budget } from '../../packages/domain/budget.ts'
 import { Guide } from '../../apps/api/guide.ts'
+import { fieldProviders } from '../../apps/api/field.ts'
 import { createApp } from '../../apps/api/server.ts'
 import { readArchive } from '../../packages/research/research.ts'
 
 const budget = new Budget(':memory:')
 const docs = readArchive(JSON.parse(readFileSync('examples/archivo.json', 'utf8')))
 const guide = new Guide(budget, docs)
-const server = createApp(guide, 'dist', true)
+const providerCalls: string[] = []
+const providers = fieldProviders('local-test', async (url, opts) => {
+  providerCalls.push(String(url))
+  if (url instanceof URL) {
+    assert.equal(url.searchParams.get('srsearch'), 'Lámpara')
+    return Response.json({ query: { search: [{ ns: 0, pageid: 82, title: 'Lámpara de prueba' }] } })
+  }
+  const input = JSON.parse(String(opts?.body))
+  assert.ok(input.images[0].startsWith('/9j/'))
+  assert.ok(!JSON.stringify(input).includes('Mi nota privada'))
+  return Response.json({ response: JSON.stringify({ candidate: 'Lámpara', detail: 'Bulbo transparente' }) })
+})
+const server = createApp(guide, 'dist', true, providers)
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM })
 try {
   server.listen(0, '127.0.0.1')
@@ -175,6 +189,148 @@ try {
   await page.reload()
   await button('Cuaderno · 0').click()
   await page.getByText(/Aún no has guardado/).waitFor()
+  await button('Abrir diario de viaje').click()
+  await page.getByLabel('Lugar del viaje').fill('Costa sur')
+  await button('Misiones').click()
+  await button('Elegir misión de ingeniería').click()
+  await page.getByLabel('Nota del viaje').fill('El carro se mueve sobre dos guías.')
+  const photo = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 80
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#eecc77'
+    ctx.fillRect(0, 0, 40, 80)
+    return canvas.toDataURL('image/jpeg')
+  })
+  const file = {
+    name: 'cuaderno.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from(photo.split(',')[1], 'base64'),
+  }
+  await page.locator('input[type=file]').setInputFiles(file)
+  await button('Buscar parecidos').click()
+  await page.getByText('No hay una coincidencia local clara.').waitFor()
+  await button('Completar misión').click()
+  await page.getByText('Guardado en este dispositivo.').waitFor()
+  await overflow()
+  await page.reload()
+  await page.getByText('Diario de viaje ↗').click()
+  await page.getByLabel('Lugar del viaje').fill('Costa sur')
+  await button('Misiones').click()
+  await page.getByText('1 de 5 completadas').waitFor()
+  await button('Anotar').click()
+  await page.locator('input[type=file]').setInputFiles(file)
+  await button('Buscar parecidos').click()
+  await page.getByText(/Posible parecido/).waitFor()
+  await button('Quitar foto').click()
+  await page.getByLabel('Nota del viaje').fill('Mensaje para otro año')
+  await page.getByText('Convertir en cápsula del tiempo').click()
+  await page.getByLabel('Abrir a partir de').fill('2099-12-03T08:00')
+  await button('Guardar cápsula').click()
+  await page.getByText(/Se abrirá el/).waitFor()
+  assert.equal(await page.getByText('Mensaje para otro año').count(), 0)
+  await page.getByLabel('Buscar recuerdos').fill('Mensaje para otro año')
+  await page.getByText('Prueba con otro término.').waitFor()
+  await button('Cuaderno · 0').click()
+  page.once('dialog', (d) => d.accept())
+  await button('Borrar paseo').click()
+  await page.getByText('Cuaderno borrado.').waitFor()
+  await page.getByText('Diario de viaje ↗').click()
+  await button('Recuerdos').click()
+  await page.getByText(/Todavía no hay recuerdos/).waitFor()
+
+  await context.setOffline(false)
+  await page.reload()
+  await page.getByText('¿Dónde estás?').waitFor()
+  await page.getByText('Diario de viaje ↗').click()
+  await page.getByLabel('Lugar del viaje').fill('Costa sur')
+  await page.getByLabel('Nota del viaje').fill('Mi nota privada')
+  await page.locator('input[type=file]').setInputFiles(file)
+  await button('Consultar Ollama · 1 ud.').waitFor()
+  assert.equal(providerCalls.length, 0)
+  await button('Consultar Ollama · 1 ud.').click()
+  await page.getByText(/Bulbo transparente/).waitFor()
+  assert.equal(providerCalls.length, 1)
+  await button('Revisar el nombre antes de buscar').click()
+  assert.equal(await page.getByLabel('Tema a contrastar').inputValue(), 'Lámpara')
+  await button('Buscar en Wikipedia · 1 ud.').click()
+  await button('Adjuntar enlace').click()
+  await button('Guardar recuerdo').click()
+  await page.getByText('Enlace elegido al guardar').waitFor()
+  assert.equal(await page.locator('article a').getAttribute('href'), 'https://es.wikipedia.org/?curid=82')
+  assert.equal(providerCalls.length, 2)
+  await button('Borrar recuerdo').click()
+  await button('Confirmar borrado').click()
+  await page.getByText(/Todavía no hay recuerdos/).waitFor()
+
+  await page.goto(url + '/explorar.html')
+  await page.getByRole('heading', { name: 'Diario de viaje' }).waitFor()
+  await overflow()
+
+  const shell = await browser.newContext({ viewport: { width: 320, height: 780 }, offline: true })
+  const embedded = await shell.newPage()
+  embedded.setDefaultTimeout(5000)
+  embedded.on('pageerror', (e) => errors.push(e.message))
+  const requests: string[] = []
+  embedded.on('request', (req) => requests.push(req.url()))
+  await embedded.addInitScript((asset: string) => {
+    const capture = {
+      id: 'trip-1',
+      kind: 'photo',
+      occurredAt: '2026-01-01T14:00:00Z',
+      source: 'glasses',
+      asset,
+    }
+    ;(window as any).webkit = {
+      messageHandlers: {
+        wearables: {
+          postMessage({ action }: { action: string }) {
+            if (action === 'photo')
+              window.dispatchEvent(new CustomEvent('wearables:capture', { detail: capture }))
+          },
+        },
+      },
+    }
+  }, photo)
+  const local = pathToFileURL('dist/explorar.html').toString()
+  await embedded.goto(local)
+  await embedded.getByRole('heading', { name: 'Diario de viaje' }).waitFor()
+  await embedded.evaluate(() => {
+    window.dispatchEvent(
+      new CustomEvent('wearables:error', { detail: { message: 'Interrupción de prueba' } }),
+    )
+  })
+  await embedded.getByText('Interrupción de prueba').waitFor()
+  await embedded.getByRole('button', { name: 'Foto con gafas' }).click()
+  await embedded.locator('.snapshot').waitFor()
+  await embedded.getByLabel('Lugar del viaje').fill('Muelle')
+  await embedded.evaluate(() => {
+    window.dispatchEvent(
+      new CustomEvent('wearables:capture', {
+        detail: {
+          id: 'trip-2',
+          kind: 'note',
+          source: 'glasses',
+          text: 'Estreno de la cámara',
+          occurredAt: '2026-01-01T14:01:00Z',
+        },
+      }),
+    )
+  })
+  assert.equal(await embedded.getByLabel('Nota del viaje').inputValue(), 'Estreno de la cámara')
+  await embedded.getByText('Guardar recuerdo').click()
+  await embedded.getByText(/· Gafas/).waitFor()
+  await embedded.reload()
+  await embedded.getByRole('button', { name: 'Recuerdos', exact: true }).click()
+  await embedded.getByText('Estreno de la cámara').waitFor()
+  assert.equal(await embedded.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+  await embedded.getByText('Borrar recuerdo').click()
+  await embedded.getByText('Conservar').click()
+  await embedded.getByText('Borrar recuerdo').click()
+  await embedded.getByText('Confirmar borrado').click()
+  await embedded.getByText(/Todavía no hay recuerdos/).waitFor()
+  assert.deepEqual(requests, [local, local])
+  await shell.close()
   assert.deepEqual(errors, [])
   console.log('Visita, voz simulada, pregunta, enlaces, desconexión y borrado correctos.', guide.stats)
 } finally {
