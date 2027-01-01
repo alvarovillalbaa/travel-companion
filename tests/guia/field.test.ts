@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Budget } from '../../packages/domain/budget.ts'
-import { matchPhoto, progress, visible } from '../../packages/domain/field.ts'
+import { matchPhoto, missionPrompt, progress, quests, sriLanka, visible } from '../../packages/domain/field.ts'
 import type { Keepsake } from '../../packages/domain/field.ts'
 import { fieldProviders } from '../../apps/api/field.ts'
 import { Guide } from '../../apps/api/guide.ts'
@@ -52,6 +52,16 @@ test('solo una coincidencia nítida y abierta sugiere un recuerdo', () => {
 test('el progreso pertenece al lugar y no duplica misiones', () => {
   assert.deepEqual([...progress([stop, stop], '  paris ')], ['engineering'])
   assert.deepEqual([...progress([stop], 'Londres')], [])
+})
+
+test('las paradas rápidas adaptan dos retos y respetan un lugar escrito a mano', () => {
+  assert.deepEqual(sriLanka.map((entry) => entry.stop), ['Colombo', 'Weligama', 'Ella'])
+  for (const { stop, prompts } of sriLanka) {
+    assert.equal(Object.keys(prompts).length, 2)
+    assert.equal(missionPrompt('  ' + stop.toUpperCase(), 'engineering'), prompts.engineering)
+    assert.equal(missionPrompt(stop, 'story'), quests.story[1])
+    assert.equal(missionPrompt(stop + ' centro', 'engineering'), quests.engineering[1])
+  }
 })
 
 test('el servidor limita y separa foto, hipótesis y consulta bibliográfica', async (t) => {

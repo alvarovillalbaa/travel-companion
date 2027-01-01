@@ -12,6 +12,12 @@ La parada une recuerdos visuales, misiones y cápsulas. El nombre lo elige el vi
 
 La aplicación reduce la imagen a JPEG de hasta 960 píxeles de lado, sin copiar el archivo original ni sus metadatos EXIF. Acepta imágenes JPEG, PNG y WebP de hasta 18 MB y 50 megapíxeles. La copia permanece en el almacén local del navegador u origen del contenedor, sin sincronización entre dispositivos. El modo privado, cambiar de origen, mover archivos o borrar datos del navegador pueden hacer que pierdas acceso al diario. Guarda tus originales por separado.
 
+## Paradas rápidas en Sri Lanka
+
+En **Anotar** o **Misiones**, abre **Sri Lanka** junto a **Lugar del viaje**. Elige **Colombo**, **Weligama** o **Ella**. Se rellena solo el lugar, manteniendo tu borrador. Cada parada adapta dos de los cinco retos. Prueba **Ingeniería** para observar cómo funciona un cruce, una tabla de surf o el drenaje de una ladera. Son propuestas de observación que funcionan sin red ni GPS.
+
+Puedes escribir cualquier otro lugar en el mismo campo. Al cambiar de nombre se muestran los retos del nuevo lugar y su propio progreso. Los nombres distintos de las tres paradas usan los cinco retos generales.
+
 ## Consultas voluntarias en la aplicación con servidor
 
 La guía escucha en el equipo local. Usa `npm start` después de compilar y canjea el pase de la terminal. **Buscar referencias públicas** permite revisar un término antes de consultar la [API de Wikipedia en español](https://www.mediawiki.org/wiki/API:Search). Solo se envía el término a Wikimedia. Aparecen hasta tres páginas, de las que puedes adjuntar una al recuerdo. Se guarda el identificador de página y el título. El enlace se construye con el dominio fijo. Una referencia elegida no convierte una identificación en un hecho comprobado.

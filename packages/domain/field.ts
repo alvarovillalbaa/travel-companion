@@ -9,6 +9,36 @@ export const quests = {
 } as const
 
 export type Quest = keyof typeof quests
+export const sriLanka: { stop: string; prompts: Partial<Record<Quest, string>> }[] = [
+  {
+    stop: 'Colombo',
+    prompts: {
+      language: 'Busca dos formas de escribir Colombo en señales. ¿Qué pistas te ayudan a reconocerlas?',
+      engineering: 'Observa un cruce desde la acera. ¿Qué separa los flujos de peatones y vehículos?',
+    },
+  },
+  {
+    stop: 'Weligama',
+    prompts: {
+      sounds: 'Si estás junto al mar, escucha tres olas. Describe el ritmo sin grabar.',
+      engineering: 'Si ves una tabla de surf, dibuja su perfil en el aire. ¿Qué crees que hace la punta?',
+    },
+  },
+  {
+    stop: 'Ella',
+    prompts: {
+      design: 'Busca un camino en pendiente. ¿Dónde harías una pausa y qué cambiarías para facilitarla?',
+      engineering: 'Si ves una ladera, sigue con la mirada el recorrido que haría el agua al llover.',
+    },
+  },
+]
+
+export function missionPrompt(stop: string, quest: Quest) {
+  const name = normalize(stop)
+  const place = sriLanka.find((item) => normalize(item.stop) === name)
+  return place?.prompts[quest] ?? quests[quest][1]
+}
+
 export type Picture = { jpeg: string; signature: number[] }
 export type Keepsake = {
   id: string

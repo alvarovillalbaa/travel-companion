@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { articleUrl, matchPhoto, progress, quests, visible } from '../../packages/domain/field.ts'
+import { articleUrl, matchPhoto, missionPrompt, progress, quests, sriLanka, visible } from '../../packages/domain/field.ts'
 import type { Clue, Keepsake, Picture, Quest, Reference } from '../../packages/domain/field.ts'
 import { normalize } from '../../packages/domain/guide.ts'
 import { fieldbook } from './storage.ts'
@@ -238,15 +238,26 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
         </p>
       )}
       {page !== 'Recuerdos' && (
-        <label>
-          Lugar del viaje
+        <div>
+          <div className="stop-heading">
+            <label htmlFor="trip-stop">Lugar del viaje</label>
+            <select
+              aria-label="Paradas de Sri Lanka"
+              value=""
+              onChange={(e) => setStop(e.target.value)}
+            >
+              <option value="" disabled>Sri Lanka</option>
+              {sriLanka.map(({ stop }) => <option key={stop}>{stop}</option>)}
+            </select>
+          </div>
           <input
+            id="trip-stop"
             maxLength={150}
             value={stop}
             placeholder="Una plaza, una ciudad o una ruta"
             onChange={(e) => setStop(e.target.value)}
           />
-        </label>
+        </div>
       )}
       {page === 'Misiones' && (
         <>
@@ -258,7 +269,7 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
           {catalogue.map((id) => (
             <article key={id}>
               <span className="eyebrow">{quests[id][0]}</span>
-              <p className="passage">{quests[id][1]}</p>
+              <p className="passage">{missionPrompt(stop, id)}</p>
               <button
                 className="secondary"
                 disabled={done.has(id)}
@@ -278,7 +289,7 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
         <>
           {quest && (
             <div className="mission">
-              <strong>{quests[quest][1]}</strong>
+              <strong>{missionPrompt(stop, quest)}</strong>
               <button className="link" onClick={() => setQuest(undefined)}>
                 Quitar misión
               </button>

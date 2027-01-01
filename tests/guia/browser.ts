@@ -303,7 +303,22 @@ try {
   await embedded.getByText('Interrupción de prueba').waitFor()
   await embedded.getByRole('button', { name: 'Foto con gafas' }).click()
   await embedded.locator('.snapshot').waitFor()
-  await embedded.getByLabel('Lugar del viaje').fill('Muelle')
+  const quickStop = embedded.getByLabel('Paradas de Sri Lanka')
+  const stop = embedded.getByLabel('Lugar del viaje')
+  await quickStop.selectOption('Weligama')
+  assert.equal(await stop.inputValue(), 'Weligama')
+  await embedded.getByRole('button', { name: 'Misiones', exact: true }).click()
+  await embedded.getByText(/tabla de surf/).waitFor()
+  await quickStop.selectOption('Colombo')
+  await embedded.getByText(/Observa un cruce/).waitFor()
+  await quickStop.selectOption('Ella')
+  await embedded.getByRole('button', { name: 'Elegir misión de ingeniería' }).click()
+  await embedded.getByText(/Si ves una ladera/).waitFor()
+  assert.equal(await embedded.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+  await stop.fill('Muelle')
+  await embedded.getByText(/Encuentra un mecanismo/).waitFor()
+  await embedded.getByRole('button', { name: 'Quitar misión' }).click()
+  await embedded.locator('.snapshot').waitFor()
   await embedded.evaluate(() => {
     window.dispatchEvent(
       new CustomEvent('wearables:capture', {
