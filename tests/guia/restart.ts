@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert'
+import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -9,18 +10,27 @@ import { chromium, webkit } from 'playwright-core'
 const engine = process.argv[2]
 assert.ok(engine === 'chromium' || engine === 'webkit')
 const html = await readFile('dist/explorar.html')
+// Serve only this build on its actual journal origin, in temporary browser profiles.
+const sha = createHash('sha256').update(html).digest('hex')
+const sw = (await readFile('apps/web/field-worker.js','utf8')).replaceAll('__HASH__', sha)
+let disconnected = false
 const server = createServer((req, res) => {
-  if (req.url !== '/explorar.html' || req.method !== 'GET') return res.writeHead(404).end()
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(html)
+  if (disconnected) return req.socket.destroy()
+  const worker = req.url === '/offline.js'
+  if (req.headers.host !== '127.0.0.1:8871' || (!worker && req.url !== '/') || req.method !== 'GET')
+    return res.writeHead(404).end()
+  res.writeHead(200, {
+    'Content-Type': worker ? 'text/javascript' : 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store', 'X-Artifact': sha,
+  }).end(worker ? sw : html)
 })
-server.listen(0, '127.0.0.1')
+server.listen(8871, '127.0.0.1')
 await once(server, 'listening')
-const addr = server.address()
-assert.ok(addr && typeof addr !== 'string')
-const url = 'http://127.0.0.1:' + addr.port + '/explorar.html'
+const url = 'http://127.0.0.1:8871/'
 const temp = await mkdtemp(join(tmpdir(), 'travel restart '))
 const errors: string[] = []
-async function boot(profile: string, zone: string) {
+async function boot(profile: string, zone: string, cold = false) {
+  disconnected = cold
   const ctx = await (engine === 'webkit' ? webkit : chromium).launchPersistentContext(join(temp, profile), {
     executablePath: engine === 'chromium' ? process.env.CHROMIUM : undefined,
     timezoneId: zone,
@@ -31,8 +41,11 @@ async function boot(profile: string, zone: string) {
   page.setDefaultTimeout(9000)
   page.on('pageerror', e => errors.push(e.message))
   try {
-    await page.goto(url)
+    if (cold) await ctx.setOffline(true)
+    const home = await page.goto(url)
+    if (cold) assert.equal(home?.headers()['x-adventurer-offline'], sha)
     await page.locator('#trip-stop').waitFor()
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller)
     await ctx.setOffline(true)
     return {
       ctx, page,
@@ -70,9 +83,16 @@ async function run() {
     })
     await page.locator('img.snapshot').waitFor()
     await first.synced()
+    // Refuse the request at the server as well, even if the worker has its own network stack.
+    disconnected = true
+    const cached = await page.reload()
+    assert.equal(cached?.headers()['x-adventurer-offline'], sha)
+    assert.equal(createHash('sha256').update(await cached!.body()).digest('hex'), sha)
+    await page.locator('img.snapshot').waitFor()
+    assert.equal(await page.getByLabel('Nota del viaje').inputValue(), 'Tabla sintética')
   } finally { await first.ctx.close() }
 
-  const second = await boot('test', 'Europe/Madrid')
+  const second = await boot('test', 'Europe/Madrid', engine === 'chromium')
   try {
     const { page, click } = second
     assert.equal(await page.getByLabel('Nota del viaje').inputValue(), 'Tabla sintética')
@@ -163,7 +183,7 @@ async function run() {
     }
   } finally { await fresh.ctx.close() }
   assert.deepEqual(errors, [])
-  console.log(engine, 'OK · 3 paradas, sin red, reinicio, JPEG, zona, cápsula, restauración, duplicados y corrupción')
+  console.log(engine, 'OK · 3 paradas, caché sin servidor, reinicio, JPEG, zona, cápsula, restauración, duplicados y corrupción')
 }
 try { await run() }
 finally {

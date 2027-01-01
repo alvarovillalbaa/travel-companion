@@ -56,7 +56,7 @@ En Sri Lanka, los tres botones muestran el progreso de cada parada sin conexión
 
 El diario fija el instante de apertura al elegir la hora. Si cierras el borrador en Madrid y lo vuelves a abrir en Colombo, el selector muestra la hora local equivalente. Las horas inexistentes durante el cambio de horario se rechazan. En los borradores antiguos solo se conservaba el reloj local. Comprueba esa hora al recuperarlos. El bloqueo sigue siendo visual.
 
-Con la compilación lista, ejecuta `node tests/guia/restart.ts chromium` o `node tests/guia/restart.ts webkit` con el navegador de Playwright instalado. Chromium también admite `CHROMIUM`. Se crean perfiles temporales vacíos y se cierran procesos completos. Se usa una imagen de prueba generada en el navegador. El reinicio recupera el HTML del servidor de prueba y comprueba el almacenamiento persistente. El ensayo de recarga sin cobertura mediante service worker está en `npm run test:browser`.
+Con la compilación lista, ejecuta `node tests/guia/restart.ts chromium` o `node tests/guia/restart.ts webkit` con el navegador de Playwright instalado. Chromium también admite `CHROMIUM`. Se crean perfiles temporales vacíos y se cierran procesos completos. Se usa una imagen de prueba generada en el navegador. Deja libre 127.0.0.1:8871 para este ensayo. Ambos navegadores recargan sin servidor la copia preparada por `apps/web/field-worker.js`, cotejan la huella del HTML y recuperan nota y JPEG. Chromium también vuelve a abrir el proceso sin servidor. En WebKit, el reinicio del proceso carga el HTML y comprueba la persistencia del diario. La prueba independiente de la guía está en `npm run test:browser`.
 
 ## Actualizaciones y pestañas simultáneas
 
