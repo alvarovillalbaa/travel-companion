@@ -40,3 +40,22 @@ test('una referencia privada o hipótesis mal formada no se reintroduce', () => 
   ])
     assert.throws(() => preview(raw({ ...row, ...extra }), []))
 })
+
+import { capsuleInstant, localMinute } from '../../packages/domain/capsule.ts'
+
+test('un borrador conserva la hora elegida al pasar de Madrid a Colombo', () => {
+  const prior = process.env.TZ
+  try {
+    process.env.TZ = 'Europe/Madrid'
+    assert.ok(Number.isNaN(capsuleInstant('2027-03-28T02:30')))
+    assert.equal(capsuleInstant(''), undefined)
+    const instant = capsuleInstant('2027-01-22T23:45')!
+    assert.equal(instant, Date.parse('2027-01-22T22:45:00Z'))
+    process.env.TZ = 'Asia/Colombo'
+    assert.equal(localMinute(instant), '2027-01-23T04:15')
+    assert.equal(capsuleInstant(localMinute(instant)), instant)
+  } finally {
+    if (prior === undefined) delete process.env.TZ
+    else process.env.TZ = prior
+  }
+})

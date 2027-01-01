@@ -51,3 +51,9 @@ En Sri Lanka, los tres botones muestran el progreso de cada parada sin conexión
 ## Comprobaciones
 
 `npm run check` ejecuta la compilación, pruebas de dominio, privacidad, permisos y aislamiento. Para las pruebas de navegador usa `CHROMIUM=/ruta/a/chromium npm run test:browser`. Se simulan el puente nativo, Ollama y Wikimedia. Se comprueban la carga offline sin red, persistencia, lectura, selección de evidencia, consultas separadas, misiones y borrado. Quedan por validar el dispositivo físico, WebKit en iOS y la precisión del modelo visual que instales.
+
+## Reiniciar al cambiar de zona
+
+El diario fija el instante de apertura al elegir la hora. Si cierras el borrador en Madrid y lo vuelves a abrir en Colombo, el selector muestra la hora local equivalente. Las horas inexistentes durante el cambio de horario se rechazan. En los borradores antiguos solo se conservaba el reloj local. Comprueba esa hora al recuperarlos. El bloqueo sigue siendo visual.
+
+Con la compilación lista, ejecuta `node tests/guia/restart.ts chromium` o `node tests/guia/restart.ts webkit` con el navegador de Playwright instalado. Chromium también admite `CHROMIUM`. Se crean perfiles temporales vacíos y se cierran procesos completos. Se usa una imagen de prueba generada en el navegador. El reinicio recupera el HTML del servidor de prueba y comprueba el almacenamiento persistente. El ensayo de recarga sin cobertura mediante service worker está en `npm run test:browser`.

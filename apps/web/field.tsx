@@ -11,6 +11,7 @@ import {
 import type { Clue, Keepsake, Picture, Quest, Reference } from '../../packages/domain/field.ts'
 import { normalize } from '../../packages/domain/guide.ts'
 import './bridge.js'
+import { capsuleInstant, localMinute } from '../../packages/domain/capsule.ts'
 import { Copies } from './backup.tsx'
 import { fieldbook, draft } from './storage.ts'
 import { Player } from './player.tsx'
@@ -45,6 +46,11 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
   const [stop, setStop] = useState(initialStop)
   const [note, setNote] = useState('')
   const [date, setDate] = useState('')
+  const [unlock, setUnlock] = useState<number>()
+  function chooseDate(value: string) {
+    setDate(value)
+    setUnlock(capsuleInstant(value))
+  }
   const [quest, setQuest] = useState<Quest>()
   const [picture, setPicture] = useState<Picture>()
   const [wearTime, setWearTime] = useState<number>()
@@ -87,6 +93,7 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
       stop,
       note,
       date,
+      unlock,
       picture,
       quest,
       capturedAt: wearTime,
@@ -104,7 +111,7 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
         if (serial === revision.current) setDraftStatus('Borrador local al día')
       })
       .catch(() => setDraftStatus('Borrador sin guardar. Revisa el espacio u otra pestaña antes de salir.'))
-  }, [ready, stop, note, date, picture, quest, wearTime, reference, clue, saving])
+  }, [ready, stop, note, date, unlock, picture, quest, wearTime, reference, clue, saving])
 
   async function capture() {
     cancel()
@@ -181,7 +188,10 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
           draftToken.current = previous.token
           setStop(previous.stop ?? initialStop)
           setNote(previous.note ?? '')
-          setDate(previous.date ?? '')
+          if (previous.unlock !== undefined && Number.isFinite(previous.unlock)) {
+            setUnlock(previous.unlock)
+            setDate(localMinute(previous.unlock))
+          } else chooseDate(previous.date ?? '')
           setPicture(previous.picture)
           setWearTime(previous.capturedAt)
           setQuest(previous.quest)
@@ -257,7 +267,6 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
   async function save() {
     if (stop.trim().length > 150) return say('Acorta el lugar a 150 caracteres.')
     if (!stop.trim() || (!note.trim() && !picture)) return say('Añade un lugar y una nota o una foto.')
-    const unlock = date ? new Date(date).getTime() : undefined
     if (unlock !== undefined && (!Number.isFinite(unlock) || unlock <= Date.now()))
       return say('Elige una fecha futura para abrir la cápsula.')
     if (quest && done.has(quest))
@@ -285,7 +294,7 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
       draftToken.current = undefined
       saved.current = true
       setItems(list)
-      setDate('')
+      chooseDate('')
       setQuest(undefined)
       setNote('')
       setSearch('')
@@ -562,18 +571,19 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
           )}
           <details>
             <summary>
-              {date ? 'Cápsula · ' + stamp(new Date(date).getTime()) : 'Convertir en cápsula del tiempo'}
+              {date ? Number.isFinite(unlock) ? 'Cápsula · ' + stamp(unlock!) : 'Revisa la hora de apertura'
+                : 'Convertir en cápsula del tiempo'}
             </summary>
             <p className="muted">
-              La nota y la foto quedarán ocultas en el diario hasta la fecha local. Es un recordatorio, sin
+              La hora elegida se adapta al cambiar de zona. La nota y la foto se ocultan en el diario, sin
               cifrado ni alarma.
             </p>
             <label>
               Abrir a partir de
-              <input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
+              <input type="datetime-local" value={date} onChange={(e) => chooseDate(e.target.value)} />
             </label>
             {date && (
-              <button className="link" onClick={() => setDate('')}>
+              <button className="link" onClick={() => chooseDate('')}>
                 Quitar fecha
               </button>
             )}

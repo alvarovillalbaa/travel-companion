@@ -131,7 +131,7 @@ export async function restore(entries: Keepsake[], snapshot: Keepsake[], replace
 
 export type Draft = { token: string } & Partial<
   Pick<Keepsake, 'picture' | 'quest' | 'stop' | 'note' | 'capturedAt' | 'reference' | 'hypothesis'>
-> & { date?: string }
+> & { date?: string; unlock?: number }
 export async function draft(value?: Draft | null, expected?: string) {
   const db = await openNotebook()
   try {
