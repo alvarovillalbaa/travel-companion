@@ -1,13 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { limit, preview } from '../../packages/domain/backup.ts'
 import type { Keepsake } from '../../packages/domain/field.ts'
 import { fieldbook, restore } from './storage.ts'
 
-export function Copies({ update }: { update: (items: Keepsake[]) => void }) {
+export function Copies({ items, update }: { items: Keepsake[]; update: (items: Keepsake[]) => void }) {
   const [copy, setCopy] = useState<ReturnType<typeof preview> & { snapshot: Keepsake[] }>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [parts, setParts] = useState<Blob[]>([])
+  useEffect(() => { setParts([]) }, [items])
+  async function downloadPart(part: Blob, index: number) {
+    setBusy(true)
+    try {
+      if (JSON.stringify(await fieldbook()) !== JSON.stringify(items)) throw Error()
+      download(part, index)
+    } catch {
+      setParts([])
+      setMessage('No se descargó la parte. Recarga y exporta el diario actualizado.')
+    } finally { setBusy(false) }
+  }
   function download(data: Blob, index: number) {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(data)
@@ -16,6 +27,8 @@ export function Copies({ update }: { update: (items: Keepsake[]) => void }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 30000)
   }
   async function save() {
+    setBusy(true)
+    setParts([])
     try {
       const entries = await fieldbook()
       const batches: Blob[] = []
@@ -44,7 +57,7 @@ export function Copies({ update }: { update: (items: Keepsake[]) => void }) {
       )
     } catch {
       setMessage('No se pudo exportar. Comprueba el espacio disponible.')
-    }
+    } finally { setBusy(false) }
   }
   async function inspect(file: File) {
     setCopy(undefined)
@@ -92,7 +105,7 @@ export function Copies({ update }: { update: (items: Keepsake[]) => void }) {
         Exportar diario
       </button>
       {parts.map((part, i) => (
-        <button key={i} onClick={() => download(part, i + 1)}>
+        <button key={i} disabled={busy} onClick={() => void downloadPart(part, i + 1)}>
           Descargar parte {i + 1} de {parts.length}
         </button>
       ))}

@@ -62,6 +62,10 @@ try {
   await page.getByLabel('Pase de acceso').fill(budget.issue())
   await button('Entrar').click()
   await page.getByText('¿Dónde estás?').waitFor()
+  for (const port of [8871, 8872, 8873]) {
+    const cookies = await context.cookies('http://127.0.0.1:' + port + '/')
+    assert.ok(!cookies.some(c => c.name === 'visita'))
+  }
   await overflow()
   await capture('inicio')
   await button('Prueba con «Faro del Azahar»').click()

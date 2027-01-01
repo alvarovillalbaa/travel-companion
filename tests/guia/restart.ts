@@ -119,6 +119,30 @@ async function run() {
       await page.getByText('Copia restaurada en este dispositivo.').waitFor()
       assert.equal(await page.locator('article').count(), 2)
     }
+    // A replacement in a second tab must invalidate an old delete confirmation.
+    await page.locator('article').filter({ hasText: 'Tabla sintética' }).getByText('Borrar recuerdo').click()
+    await fresh.ctx.setOffline(false)
+    const other = await fresh.ctx.newPage()
+    other.setDefaultTimeout(9000)
+    await other.goto(url)
+    await other.getByRole('button', {name:'Recuerdos', exact:true}).click()
+    await other.getByText('Copias del diario').click()
+    const changed = JSON.parse(raw.toString())
+    changed.entries[1].note = 'Tabla sintética revisada'
+    await other.getByLabel(/Restaurar copia/).setInputFiles({
+      name:'update.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(changed))
+    })
+    await other.getByText('Importar y sustituir repetidos').click()
+    await other.getByText('Copia restaurada en este dispositivo.').waitFor()
+    await other.close()
+    await page.bringToFront()
+    await click('Confirmar borrado')
+    await page.getByText(/No se borró nada/).waitFor()
+    await page.reload()
+    await fresh.ctx.setOffline(true)
+    await click('Recuerdos')
+    await page.getByText('Tabla sintética revisada').waitFor()
+    await page.getByText('Copias del diario').click()
     const broken = JSON.parse(raw.toString())
     broken.entries[1].picture.jpeg = 'data:image/jpeg;base64,/9j/AAAA'
     await pick(Buffer.from(JSON.stringify(broken)))
@@ -130,7 +154,7 @@ async function run() {
       return img.naturalWidth > 0
     }))
     await page.getByLabel('Buscar recuerdos').fill('tabla sintetica')
-    await page.getByText('Tabla sintética', {exact:true}).waitFor()
+    await page.getByText('Tabla sintética revisada', {exact:true}).waitFor()
     for (const width of [320,390,1280]) {
       await page.setViewportSize({width,height:844})
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false)

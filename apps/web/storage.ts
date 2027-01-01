@@ -20,27 +20,42 @@ function openNotebook() {
   })
 }
 
-export async function fieldbook(op?: Keepsake | string, expectedDraft?: string): Promise<Keepsake[]> {
+export async function fieldbook(op?: Keepsake | { remove: Keepsake }, expectedDraft?: string) {
   const db = await openNotebook()
   try {
     return await new Promise<Keepsake[]>((resolve, reject) => {
       const tx = db.transaction(
-        op && typeof op !== 'string' ? ['keepsakes', 'drafts'] : 'keepsakes',
+        op && !('remove' in op) ? ['keepsakes', 'drafts'] : 'keepsakes',
         op ? 'readwrite' : 'readonly',
       )
+      let result: Keepsake[]
+      tx.oncomplete = () => resolve(result)
+      tx.onabort = () => reject(tx.error ?? new DOMException('El diario cambió en otra ventana.', 'InvalidStateError'))
       const store = tx.objectStore('keepsakes')
-      if (typeof op === 'string') store.delete(op)
-      else if (op) {
-        store.add(op)
+      function list() {
+        const all = store.getAll()
+        all.onsuccess = () => { result = all.result.sort((a, b) => b.savedAt - a.savedAt) }
+      }
+      if (!op) return list()
+      if ('remove' in op) {
+        const reviewed = op.remove
+        const current = store.get(reviewed.id)
+        current.onsuccess = () => {
+          if (JSON.stringify(current.result) !== JSON.stringify(reviewed)) return tx.abort()
+          store.delete(reviewed.id)
+          list()
+        }
+      } else {
         const drafts = tx.objectStore('drafts')
         const previous = drafts.get('current')
         previous.onsuccess = () => {
-          if (previous.result?.token === expectedDraft) drafts.delete('current')
+          // A replaced or cleared draft must never produce a stale new entry.
+          if (previous.result?.token !== expectedDraft) return tx.abort()
+          store.add(op)
+          drafts.delete('current')
+          list()
         }
       }
-      const list = store.getAll()
-      tx.oncomplete = () => resolve((list.result as Keepsake[]).sort((a, b) => b.savedAt - a.savedAt))
-      tx.onabort = () => reject(tx.error)
     })
   } finally {
     db.close()

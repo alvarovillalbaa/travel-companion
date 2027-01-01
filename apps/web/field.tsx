@@ -301,8 +301,10 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
       clearPhoto()
       show('Recuerdos')
       say('Guardado en este dispositivo.')
-    } catch {
-      say('No se pudo guardar. Comprueba el espacio disponible y los permisos del navegador.')
+    } catch (error) {
+      say(error instanceof DOMException && error.name === 'InvalidStateError'
+        ? 'El borrador cambió o se borró en otra ventana. Copia tu nota y recarga para revisar.'
+        : 'No se pudo guardar. Comprueba el espacio disponible y los permisos del navegador.')
     } finally {
       setBusy(false)
       setSaving(false)
@@ -312,11 +314,13 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
     if (removeId !== id) return
     setRemoveId(undefined)
     try {
-      setItems(await fieldbook(id))
+      const reviewed = items.find((item) => item.id === id)
+      if (!reviewed) return
+      setItems(await fieldbook({ remove: reviewed }))
       setSimilar(undefined)
       say('Recuerdo borrado.')
     } catch {
-      say('No se pudo borrar el recuerdo.')
+      say('No se borró nada. Recarga para comprobar si el recuerdo cambió en otra ventana.')
     }
   }
 
@@ -617,6 +621,7 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
       {page === 'Recuerdos' && (
         <>
           <Copies
+            items={items}
             update={(list) => {
               setItems(list)
               setSimilar(undefined)

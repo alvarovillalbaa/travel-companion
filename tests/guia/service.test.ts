@@ -72,7 +72,13 @@ test('origen, pase, referencias y límites se exigen desde la API local', async 
   assert.equal((await post('passes/redeem', { code })).status, 401)
   const header = login.headers.get('set-cookie')!
   assert.match(header, /HttpOnly; SameSite=Strict/)
+  const cookies = login.headers.getSetCookie()
+  assert.equal(cookies.length, 3)
+  assert.match(cookies[0], /Path=\/api\/;/)
+  assert.match(cookies[1], /Path=\/fuentes\/;/)
+  assert.match(cookies[2], /^visita=; .*Path=\/; Max-Age=0$/)
   const cookie = header.split(';')[0]
+  assert.deepEqual((await post('status', {}, { cookie })).headers.getSetCookie(), cookies)
   const ref = await fetch(source, { headers: { cookie } })
   assert.equal(ref.status, 200)
   assert.match(ref.headers.get('content-type')!, /text\/plain/)
