@@ -204,11 +204,16 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
       }
       update()
     }
+    const annotate = () => {
+      if (location.hash === '#explorar') show('Anotar')
+    }
+    window.addEventListener('hashchange', annotate)
     document.addEventListener('visibilitychange', hide)
     return () => {
       alive = false
       cancel()
       clearInterval(timer)
+      window.removeEventListener('hashchange', annotate)
       document.removeEventListener('visibilitychange', hide)
     }
   }, [])

@@ -18,5 +18,14 @@ jobs:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
       - run: npm run check
-      - run: CHROMIUM="$(command -v google-chrome)" npm run test:browser
+      - run: |
+          mkdir -p test-results
+          SHOTS=test-results CHROMIUM="$(command -v google-chrome)" npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diario-sintetico
+          path: test-results/diario-*.png
+          retention-days: 3
+          if-no-files-found: warn
       - run: git diff --check

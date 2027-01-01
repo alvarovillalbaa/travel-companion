@@ -157,10 +157,18 @@ function GuideApp() {
         setMessage('Consulta interrumpida. Puedes repetirla.')
       }
     }
+    const route = () => {
+      if (!bundled && location.hash === '#explorar') {
+        setScreen('field')
+        if (navigator.onLine) void refresh()
+      }
+    }
+    window.addEventListener('hashchange', route)
     window.addEventListener('offline', disconnect)
     window.addEventListener('online', connect)
     document.addEventListener('visibilitychange', hide)
     return () => {
+      window.removeEventListener('hashchange', route)
       window.removeEventListener('offline', disconnect)
       window.removeEventListener('online', connect)
       document.removeEventListener('visibilitychange', hide)
