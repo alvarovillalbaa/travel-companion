@@ -1,0 +1,563 @@
+import { useEffect, useRef, useState } from 'react'
+import { articleUrl, matchPhoto, missionPrompt, progress, quests, sriLanka, visible } from '../../packages/domain/field.ts'
+import type { Clue, Keepsake, Picture, Quest, Reference } from '../../packages/domain/field.ts'
+import { normalize } from '../../packages/domain/guide.ts'
+import { fieldbook } from './storage.ts'
+import { Player } from './player.tsx'
+import { reducePhoto } from './picture.ts'
+
+type Page = 'Anotar' | 'Misiones' | 'Recuerdos'
+type Props = {
+  initialStop: string
+  available: boolean
+  vision: boolean
+  setCredit: (credit: number | null) => void
+}
+
+function glasses() {
+  type WebKit = { webkit?: { messageHandlers?: { wearables?: { postMessage: (v: object) => void } } } }
+  return (window as WebKit).webkit?.messageHandlers?.wearables
+}
+
+const stamp = (n: number) => new Date(n).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })
+const catalogue = Object.keys(quests) as Quest[]
+
+export function Field({ initialStop, available, vision, setCredit }: Props) {
+  const [page, change] = useState<Page>('Anotar')
+  const [stop, setStop] = useState(initialStop)
+  const [note, setNote] = useState('')
+  const [date, setDate] = useState('')
+  const [quest, setQuest] = useState<Quest>()
+  const [picture, setPicture] = useState<Picture>()
+  const [wearTime, setWearTime] = useState<number>()
+  const [items, setItems] = useState<Keepsake[]>([])
+  const [similar, setSimilar] = useState<Keepsake | null>()
+  const [clue, setClue] = useState<Clue | null>()
+  const [term, setTerm] = useState('')
+  const [reference, setReference] = useState<Reference>()
+  const [links, setLinks] = useState<Reference[]>()
+  const [message, say] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(Date.now())
+  const [search, setSearch] = useState('')
+  const [removeId, setRemoveId] = useState<string>()
+  const turn = useRef(0)
+  const pending = useRef<AbortController | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const done = progress(items, stop)
+  const matches = items.filter((item) =>
+    normalize(item.stop + (visible(item, now) ? ' ' + item.note : '')).includes(normalize(search)),
+  )
+  const bridge = glasses()
+
+  function cancel() {
+    turn.current++
+    pending.current?.abort()
+    pending.current = null
+    setBusy(false)
+  }
+  function show(next: Page) {
+    cancel()
+    say('')
+    setNow(Date.now())
+    setRemoveId(undefined)
+    change(next)
+  }
+  function clearPhoto() {
+    cancel()
+    setClue(undefined)
+    setSimilar(undefined)
+    setLinks(undefined)
+    setReference(undefined)
+    setTerm('')
+    setPicture(undefined)
+    setWearTime(undefined)
+    if (input.current) input.current.value = ''
+  }
+  async function loadPhoto(file: File | string, capturedAt?: number) {
+    clearPhoto()
+    say('')
+    const active = turn.current
+    setBusy(true)
+    try {
+      const photo = await reducePhoto(file)
+      if (turn.current !== active) return
+      setPicture(photo)
+      setWearTime(capturedAt)
+    } catch {
+      if (turn.current === active) say('No se pudo leer la foto. Usa JPG, PNG o WebP de hasta 18 MB.')
+    } finally {
+      if (turn.current === active) setBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    let alive = true
+    fieldbook()
+      .then((list) => {
+        if (alive) setItems(list)
+      })
+      .catch(() => say('Este navegador no permite abrir los recuerdos locales.'))
+    const update = () => setNow(Date.now())
+    const timer = setInterval(update, 15_000)
+    const hide = () => {
+      if (document.hidden && pending.current) {
+        cancel()
+        say('Consulta interrumpida. Vuelve a solicitarla si te interesa.')
+      }
+      update()
+    }
+    function capture(event: Event) {
+      const value = (event as CustomEvent).detail
+      if (document.hidden || !value || typeof value.source !== 'string' || typeof value.id !== 'string')
+        return
+      const time = Date.parse(value.occurredAt)
+      if (!Number.isFinite(time)) return
+      if (value.kind === 'photo' && typeof value.asset === 'string') {
+        show('Anotar')
+        void loadPhoto(value.asset, time)
+      } else if (value.kind === 'note' && typeof value.text === 'string') {
+        show('Anotar')
+        setNote((previous) => [previous, value.text].filter(Boolean).join(' ').slice(0, 600))
+        setWearTime(time)
+      }
+    }
+    function failure(e: Event) {
+      const text = (e as CustomEvent).detail?.message
+      say(typeof text === 'string' ? text.slice(0, 200) : 'Las gafas no han respondido.')
+    }
+    window.addEventListener('wearables:error', failure)
+    window.addEventListener('wearables:capture', capture)
+    document.addEventListener('visibilitychange', hide)
+    return () => {
+      alive = false
+      cancel()
+      clearInterval(timer)
+      window.removeEventListener('wearables:error', failure)
+      window.removeEventListener('wearables:capture', capture)
+      document.removeEventListener('visibilitychange', hide)
+    }
+  }, [])
+
+  async function consult(route: 'recognize' | 'references') {
+    cancel()
+    const active = turn.current
+    const controller = new AbortController()
+    pending.current = controller
+    setBusy(true)
+    say('')
+    if (route === 'recognize') setClue(undefined)
+    else setLinks(undefined)
+    const timer = setTimeout(() => controller.abort(), 17_000)
+    try {
+      const payload = route === 'recognize' ? { jpeg: picture!.jpeg } : { term: term.trim() }
+      const result = await fetch('/api/' + route, {
+        method: 'POST',
+        cache: 'no-store',
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({ ...payload, consent: true }),
+      })
+      const data = await result.json()
+      if (turn.current !== active) return
+      if (result.status === 401) setCredit(null)
+      else if (typeof data.available === 'number') setCredit(data.available)
+      if (!result.ok) {
+        say(data.error)
+        return
+      }
+      if (route === 'recognize') setClue(data.value)
+      else setLinks(data.value)
+    } catch {
+      if (turn.current === active) say('No hay respuesta. Tus notas se pueden guardar sin red.')
+    } finally {
+      clearTimeout(timer)
+      if (turn.current === active) cancel()
+    }
+  }
+  async function save() {
+    if (!stop.trim() || (!note.trim() && !picture)) return say('Añade un lugar y una nota o una foto.')
+    const unlock = date ? new Date(date).getTime() : undefined
+    if (unlock !== undefined && (!Number.isFinite(unlock) || unlock <= Date.now()))
+      return say('Elige una fecha futura para abrir la cápsula.')
+    if (quest && done.has(quest))
+      return say('Ya has completado esta misión aquí. Elige otra o quita el reto.')
+    setBusy(true)
+    try {
+      const list = await fieldbook({
+        id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
+        savedAt: Date.now(),
+        stop: stop.trim(),
+        note: note.trim(),
+        picture,
+        quest,
+        unlock,
+        reference,
+        source: wearTime !== undefined ? 'wearable' : 'phone',
+        capturedAt: wearTime,
+      })
+      setItems(list)
+      setDate('')
+      setQuest(undefined)
+      setNote('')
+      setSearch('')
+      clearPhoto()
+      show('Recuerdos')
+      say('Guardado en este dispositivo.')
+    } catch {
+      say('No se pudo guardar. Comprueba el espacio disponible y los permisos del navegador.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function erase(id: string) {
+    if (removeId !== id) return
+    setRemoveId(undefined)
+    try {
+      setItems(await fieldbook(id))
+      setSimilar(undefined)
+      say('Recuerdo borrado.')
+    } catch {
+      say('No se pudo borrar el recuerdo.')
+    }
+  }
+
+  return (
+    <div className="field">
+      <h1>Diario de viaje</h1>
+      <div className="tabs" role="group" aria-label="Diario">
+        {(['Anotar', 'Misiones', 'Recuerdos'] as const).map((tab) => (
+          <button key={tab} className="toggle" aria-pressed={page === tab} onClick={() => show(tab)}>
+            {tab}
+          </button>
+        ))}
+      </div>
+      {message && (
+        <p role="status" className="notice">
+          {message}
+        </p>
+      )}
+      {page !== 'Recuerdos' && (
+        <div>
+          <div className="stop-heading">
+            <label htmlFor="trip-stop">Lugar del viaje</label>
+            <select
+              aria-label="Paradas de Sri Lanka"
+              value=""
+              onChange={(e) => setStop(e.target.value)}
+            >
+              <option value="" disabled>Sri Lanka</option>
+              {sriLanka.map(({ stop }) => <option key={stop}>{stop}</option>)}
+            </select>
+          </div>
+          <input
+            id="trip-stop"
+            maxLength={150}
+            value={stop}
+            placeholder="Una plaza, una ciudad o una ruta"
+            onChange={(e) => setStop(e.target.value)}
+          />
+        </div>
+      )}
+      {page === 'Misiones' && (
+        <>
+          <p>Completa un reto con una nota o una imagen. Cada lugar conserva sus propias misiones.</p>
+          <progress aria-label="Misiones cumplidas" max={catalogue.length} value={done.size} />
+          <small>
+            {done.size} de {catalogue.length} completadas
+          </small>
+          {catalogue.map((id) => (
+            <article key={id}>
+              <span className="eyebrow">{quests[id][0]}</span>
+              <p className="passage">{missionPrompt(stop, id)}</p>
+              <button
+                className="secondary"
+                disabled={done.has(id)}
+                onClick={() => {
+                  if (!stop.trim()) return say('Escribe primero el lugar del viaje.')
+                  setQuest(id)
+                  show('Anotar')
+                }}
+              >
+                {done.has(id) ? 'Completada' : 'Elegir misión de ' + quests[id][0].toLowerCase()}
+              </button>
+            </article>
+          ))}
+        </>
+      )}
+      {page === 'Anotar' && (
+        <>
+          {quest && (
+            <div className="mission">
+              <strong>{missionPrompt(stop, quest)}</strong>
+              <button className="link" onClick={() => setQuest(undefined)}>
+                Quitar misión
+              </button>
+            </div>
+          )}
+          <label>
+            Nota del viaje
+            <textarea
+              maxLength={600}
+              rows={3}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="¿Qué quieres recordar de este lugar?"
+            />
+          </label>
+          <input
+            hidden
+            ref={input}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            aria-label="Selecciona una imagen"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) void loadPhoto(file)
+            }}
+          />
+          <div className="row">
+            <button className="secondary" disabled={busy} onClick={() => input.current?.click()}>
+              {picture ? 'Cambiar foto' : 'Añadir foto'}
+            </button>
+            {bridge && (
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => {
+                  try {
+                    say('Esperando una foto de las gafas…')
+                    bridge.postMessage({ action: 'photo' })
+                  } catch {
+                    say('No se pudo contactar con las gafas. Puedes añadir una foto del móvil.')
+                  }
+                }}
+              >
+                Foto con gafas
+              </button>
+            )}
+          </div>
+          {picture && (
+            <>
+              <img className="snapshot" src={picture.jpeg} alt="Vista previa de tu foto" />
+              <button className="link" onClick={clearPhoto}>
+                Quitar foto
+              </button>
+              <div className="mission">
+                <span className="eyebrow">Identificación visual</span>
+                <p>
+                  Compara la composición y el color con tus fotos abiertas. Una semejanza es solo una pista.
+                </p>
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => setSimilar(matchPhoto(picture.signature, items, Date.now()) ?? null)}
+                >
+                  Buscar parecidos
+                </button>
+                {similar === null && <p role="status">No hay una coincidencia local clara.</p>}
+                {similar && (
+                  <div className="souvenir">
+                    <img src={similar.picture!.jpeg} alt="Referencia del diario" />
+                    <div>
+                      <small>Posible parecido · {stamp(similar.savedAt)}</small>
+                      <strong>{similar.stop}</strong>
+                      <p>{similar.note}</p>
+                    </div>
+                  </div>
+                )}
+                {available && vision && (
+                  <>
+                    <p className="muted">
+                      Comparte solo esta imagen con el servidor de Ollama configurado. Evita personas o
+                      documentos.
+                    </p>
+                    <button disabled={busy} onClick={() => void consult('recognize')}>
+                      Consultar Ollama · 1 ud.
+                    </button>
+                  </>
+                )}
+                {clue === null && <p role="status">El modelo no pudo identificar el objeto.</p>}
+                {clue && (
+                  <>
+                    <p>
+                      <strong>Hipótesis de Ollama · {clue.candidate}</strong>
+                      <br />
+                      {clue.detail}
+                    </p>
+                    <button
+                      className="link"
+                      onClick={() => {
+                        setTerm(clue.candidate)
+                        setLinks(undefined)
+                      }}
+                    >
+                      Revisar el nombre antes de buscar
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          )}
+          {available && (
+            <details open={!!clue}>
+              <summary>Buscar referencias públicas</summary>
+              <label>
+                Tema a contrastar
+                <input
+                  value={term}
+                  disabled={busy}
+                  maxLength={100}
+                  onChange={(e) => {
+                    setTerm(e.target.value)
+                    setLinks(undefined)
+                  }}
+                />
+              </label>
+              <p className="muted">
+                Solo el tema se enviará a Wikipedia en español. Los enlaces son candidatos para tu revisión.
+              </p>
+              <button
+                className="secondary"
+                disabled={busy || !term.trim()}
+                onClick={() => void consult('references')}
+              >
+                Buscar en Wikipedia · 1 ud.
+              </button>
+              {links && !links.length && <p>No se han encontrado artículos.</p>}
+              {links?.map((hit) => (
+                <div key={hit.page} className="citation">
+                  <a href={articleUrl(hit.page)} target="_blank" rel="noopener noreferrer">
+                    {hit.title} ↗
+                  </a>
+                  <button className="link" onClick={() => setReference(hit)}>
+                    Adjuntar enlace
+                  </button>
+                </div>
+              ))}
+            </details>
+          )}
+          {reference && (
+            <div className="mission">
+              <small>Enlace que has elegido</small>
+              <strong>{reference.title}</strong>
+              <button className="link" onClick={() => setReference(undefined)}>
+                Quitar enlace
+              </button>
+            </div>
+          )}
+          <details>
+            <summary>
+              {date ? 'Cápsula · ' + stamp(new Date(date).getTime()) : 'Convertir en cápsula del tiempo'}
+            </summary>
+            <p className="muted">
+              La nota y la foto quedarán ocultas en el diario hasta la fecha local. Es un recordatorio, sin
+              cifrado ni alarma.
+            </p>
+            <label>
+              Abrir a partir de
+              <input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
+            </label>
+            {date && (
+              <button className="link" onClick={() => setDate('')}>
+                Quitar fecha
+              </button>
+            )}
+          </details>
+          <small>
+            El diario guarda una copia reducida en este navegador. Las fotos y las notas no se suben al
+            guardar.
+          </small>
+          {busy && pending.current && (
+            <button className="plain" onClick={cancel}>
+              Cancelar consulta
+            </button>
+          )}
+          <button disabled={busy} onClick={() => void save()}>
+            {busy
+              ? 'Procesando…'
+              : date
+                ? 'Guardar cápsula'
+                : quest
+                  ? 'Completar misión'
+                  : 'Guardar recuerdo'}
+          </button>
+        </>
+      )}
+      {page === 'Recuerdos' && (
+        <>
+          <label>
+            Buscar recuerdos
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Lugar o texto de la nota"
+            />
+          </label>
+          {!matches.length && (
+            <p>
+              {items.length
+                ? 'Prueba con otro término.'
+                : 'Todavía no hay recuerdos. Empieza con una foto o una nota.'}
+            </p>
+          )}
+          {matches.map((item) => (
+            <article key={item.id}>
+              <span className="eyebrow">
+                {item.quest ? quests[item.quest][0] + ' · Completada' : item.unlock ? 'Cápsula' : 'Recuerdo'}
+              </span>
+              <h2>{item.stop}</h2>
+              <small>
+                {stamp(item.capturedAt ?? item.savedAt)} ·{' '}
+                {item.source === 'wearable' ? 'Gafas' : 'Este dispositivo'}
+              </small>
+              {visible(item, now) ? (
+                <>
+                  {item.picture && (
+                    <img className="snapshot" src={item.picture.jpeg} alt={'Foto en ' + item.stop} />
+                  )}
+                  {item.reference && (
+                    <div>
+                      <small>Enlace elegido al guardar</small>
+                      {navigator.onLine && articleUrl(item.reference.page) ? (
+                        <a href={articleUrl(item.reference.page)} rel="noopener noreferrer" target="_blank">
+                          {item.reference.title} ↗
+                        </a>
+                      ) : (
+                        <strong>{item.reference.title}</strong>
+                      )}
+                    </div>
+                  )}
+                  {item.note && (
+                    <>
+                      <p className="passage">{item.note}</p>
+                      <Player lines={[item.note]} />
+                    </>
+                  )}
+                </>
+              ) : (
+                <p className="notice">Se abrirá el {stamp(item.unlock!)}.</p>
+              )}
+              {removeId === item.id ? (
+                <div className="notice">
+                  ¿Borrar este recuerdo y su imagen del dispositivo?
+                  <div className="row">
+                    <button onClick={() => void erase(item.id)}>Confirmar borrado</button>
+                    <button className="secondary" onClick={() => setRemoveId(undefined)}>
+                      Conservar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button className="link" onClick={() => setRemoveId(item.id)}>
+                  Borrar recuerdo
+                </button>
+              )}
+            </article>
+          ))}
+        </>
+      )}
+    </div>
+  )
+}

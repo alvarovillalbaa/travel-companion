@@ -369,3 +369,143 @@ progress {
     transition: none;
   }
 }
+
+.diary-link {
+  min-height: 42px;
+  padding: 7px 12px;
+  width: auto;
+  font-size: 0.85rem;
+  background: #e4efe2;
+  color: var(--ink);
+  letter-spacing: normal;
+}
+button.diary-link:hover:not(:disabled) {
+  background: #cee3d7;
+}
+.field .tabs {
+  display: flex;
+  padding: 4px;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  margin-bottom: 22px;
+}
+.field .tabs button {
+  font-size: 0.84rem;
+  min-height: 42px;
+  padding: 6px 3px;
+  white-space: normal;
+}
+.field label {
+  display: block;
+  margin-top: 12px;
+}
+.field .stop-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.field .stop-heading label {
+  margin: 0;
+}
+.stop-heading select {
+  font: inherit;
+  font-size: 0.87rem;
+  font-weight: 630;
+  color: var(--ink);
+  background: #e4efe2;
+  min-height: 42px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 24px;
+  cursor: pointer;
+}
+.field textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  font-weight: 400;
+  margin-top: 7px;
+  padding: 13px 15px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid #7c998f;
+  border-radius: 12px;
+}
+.field [hidden] {
+  display: none;
+}
+.field .snapshot {
+  display: block;
+  width: 100%;
+  max-height: 350px;
+  object-fit: contain;
+  background: #efeade;
+  border-radius: 14px;
+  margin-top: 15px;
+}
+.field .mission {
+  padding: 16px;
+  border-radius: 15px;
+  background: #f6f1e4;
+  margin: 15px 0;
+}
+.field .souvenir {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0;
+}
+.field .souvenir img {
+  width: 32%;
+  border-radius: 9px;
+}
+.field .souvenir p {
+  margin: 2px 0;
+}
+.field h2 {
+  font:
+    normal 1.65rem/1.1 Georgia,
+    serif;
+  margin: 8px 0;
+}
+.field details {
+  margin: 12px 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.field summary {
+  padding: 8px 0;
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 0.94rem;
+}
+.field details a {
+  display: flex;
+}
+.field small + button,
+.field article button {
+  margin-top: 12px;
+}
+@media (max-width: 350px) {
+  .field .tabs button {
+    font-size: 0.74rem;
+  }
+}
+
+.brand:disabled {
+  opacity: 1;
+}
+
+.citation {
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.citation .link {
+  width: auto;
+  padding-inline: 0;
+}

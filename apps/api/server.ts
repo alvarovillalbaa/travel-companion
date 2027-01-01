@@ -3,6 +3,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { Problem, safeSource, text } from '../../packages/domain/guide.ts'
+import { fieldProviders } from './field.ts'
+import { opaque } from '../../packages/domain/budget.ts'
 import type { Guide } from './guide.ts'
 
 function clientAssets(root: string) {
@@ -21,16 +23,18 @@ function clientAssets(root: string) {
   }
   const shell = files.get('/index.html')!
   files.set('/', shell)
+  // Under HTTP load external assets to retain the strict no-inline CSP.
+  if (files.has('/explorar.html')) files.set('/explorar.html', shell)
   return files
 }
 
-async function body(req: IncomingMessage) {
+async function body(req: IncomingMessage, limit = 4096) {
   if (req.headers['content-type'] !== 'application/json') throw new Problem(415, 'Se esperaba JSON.')
   let size = 0
   const chunks = []
   for await (const chunk of req) {
     size += chunk.length
-    if (size > 4096) throw new Problem(413, 'Consulta demasiado larga.')
+    if (size > limit) throw new Problem(413, 'Consulta demasiado larga.')
     chunks.push(chunk)
   }
   try {
@@ -47,8 +51,9 @@ function send(res: ServerResponse, status: number, data: unknown) {
   res.end(JSON.stringify(data))
 }
 
-export function createApp(guide: Guide, root = 'dist', demo = false) {
+export function createApp(guide: Guide, root = 'dist', demo = false, field = fieldProviders()) {
   const assets = clientAssets(root)
+  let busy = false
   let attempts = 0,
     reset = 0
   return createServer(async (req, res) => {
@@ -58,7 +63,7 @@ export function createApp(guide: Guide, root = 'dist', demo = false) {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)')
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'",
+      "default-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'",
     )
     let activeOwner: string | undefined
     try {
@@ -97,7 +102,9 @@ export function createApp(guide: Guide, root = 'dist', demo = false) {
         attempts = 0
       }
       if (++attempts > 100) throw new Problem(429, 'Demasiadas consultas. Espera un minuto.')
-      const data = await body(req)
+      const photo = route === '/api/recognize'
+      if (photo) guide.budget.owner(secret ?? '')
+      const data = await body(req, photo ? 1_310_000 : 4096)
       if (route === '/api/passes/redeem') {
         const pass = guide.budget.redeem(text(data.code))
         res.setHeader('Set-Cookie', 'visita=' + pass + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400')
@@ -112,13 +119,44 @@ export function createApp(guide: Guide, root = 'dist', demo = false) {
             if (!(e instanceof Problem && e.status === 401)) throw e
           }
         }
-        return send(res, 200, { available, demo, example: demo ? guide.archive[0]?.place.name : undefined })
+        return send(res, 200, {
+          available,
+          demo,
+          vision: field.vision,
+          example: demo ? guide.archive[0]?.place.name : undefined,
+        })
       }
       const owner = guide.budget.owner(secret ?? '')
       activeOwner = owner
       const key = text(req.headers['idempotency-key'])
       const answer = (value: unknown) => send(res, 200, { value, available: guide.budget.available(owner) })
       switch (route) {
+        case '/api/recognize':
+        case '/api/references': {
+          if (busy) throw new Problem(429, 'Espera a que termine la consulta.')
+          if (data.consent !== true) throw new Problem(400, 'Confirma la consulta.')
+          const controller = new AbortController()
+          res.once('close', () => controller.abort())
+          const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(14_000)])
+          guide.budget.reserve(owner, opaque(key), 1)
+          busy = true
+          let charge = 0
+          try {
+            const value = photo
+              ? await field.recognize(data.jpeg, signal)
+              : await field.references(data.term, signal)
+            signal.throwIfAborted()
+            charge = 1
+            guide.budget.settle(owner, opaque(key), charge)
+            return answer(value)
+          } catch (e) {
+            if (e instanceof Problem) throw e
+            throw new Problem(503, 'No se pudo consultar la fuente. Puedes guardar tu propia nota.')
+          } finally {
+            busy = false
+            if (!charge) guide.budget.settle(owner, opaque(key), 0)
+          }
+        }
         case '/api/places':
           return answer(guide.lookup(owner, data, key))
         case '/api/visits':

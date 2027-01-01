@@ -1,16 +1,22 @@
 import { useState, useRef, useEffect } from 'react'
 
+let owner: { id: object; pause: () => void } | undefined
+
 export function Player({ lines }: { lines: string[] }) {
   const synth = window.speechSynthesis
   const getVoice = () => synth?.getVoices().find((v) => v.localService && /^es(-|$)/i.test(v.lang))
   const [voice, setVoice] = useState(getVoice)
   const [status, setStatus] = useState<'idle' | 'reading' | 'paused' | 'error'>('idle')
+  const id = useRef({})
   const index = useRef(0)
   const version = useRef(0)
   const [active, setActive] = useState(0)
   function stop() {
     version.current++
-    synth?.cancel()
+    if (owner?.id === id.current) {
+      owner = undefined
+      synth?.cancel()
+    }
   }
   function pause() {
     stop()
@@ -19,7 +25,7 @@ export function Player({ lines }: { lines: string[] }) {
   useEffect(() => {
     const voices = () => setVoice(getVoice())
     const hide = () => {
-      if (document.hidden && (synth?.speaking || synth?.pending)) pause()
+      if (document.hidden && owner?.id === id.current) pause()
     }
     synth?.addEventListener('voiceschanged', voices)
     document.addEventListener('visibilitychange', hide)
@@ -32,11 +38,14 @@ export function Player({ lines }: { lines: string[] }) {
   function start(reset = false) {
     if (!voice || document.hidden) return
     stop()
+    owner?.pause()
+    owner = { id: id.current, pause }
     const turn = version.current
     if (reset) index.current = 0
     const read = () => {
       if (turn !== version.current) return
       if (index.current === lines.length) {
+        owner = undefined
         index.current = 0
         setActive(0)
         return setStatus('idle')
@@ -52,7 +61,10 @@ export function Player({ lines }: { lines: string[] }) {
         }
       }
       utterance.onerror = () => {
-        if (turn === version.current) setStatus('error')
+        if (turn === version.current) {
+          owner = undefined
+          setStatus('error')
+        }
       }
       setStatus('reading')
       synth.speak(utterance)
