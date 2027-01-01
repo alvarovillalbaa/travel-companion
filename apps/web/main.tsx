@@ -141,7 +141,7 @@ function GuideApp() {
     notebook('list')
       .then(setNotes)
       .catch(() => setMessage('No se pudo abrir el cuaderno de este dispositivo.'))
-    if (navigator.onLine && !launchField) void refresh()
+    if (navigator.onLine && !bundled) void refresh()
     else setTask('')
     const disconnect = () => {
       cancel()
