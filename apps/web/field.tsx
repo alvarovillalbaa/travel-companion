@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   articleUrl,
   matchPhoto,
@@ -81,7 +81,9 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
   const draftToken = useRef<string | undefined>(undefined)
   const queue = useRef(Promise.resolve())
   const revision = useRef(0)
-  useEffect(() => {
+  // Clear the previous acknowledgement before the new fields can be painted.
+  // The actual IndexedDB write still runs asynchronously in the queue.
+  useLayoutEffect(() => {
     if (!ready || saving) return
     if (saved.current) {
       saved.current = false
@@ -110,7 +112,10 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
         draftToken.current = next?.token
         if (serial === revision.current) setDraftStatus('Borrador local al día')
       })
-      .catch(() => setDraftStatus('Borrador sin guardar. Revisa el espacio u otra pestaña antes de salir.'))
+      .catch(() => {
+        if (serial === revision.current)
+          setDraftStatus('Borrador sin guardar. Revisa el espacio u otra pestaña antes de salir.')
+      })
   }, [ready, stop, note, date, unlock, picture, quest, wearTime, reference, clue, saving])
 
   async function capture() {

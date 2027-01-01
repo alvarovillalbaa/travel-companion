@@ -101,9 +101,28 @@ async function run() {
     await page.getByText('Guardado en este dispositivo.').waitFor()
     await click('Anotar')
     await page.getByLabel('Nota del viaje').fill('Cápsula sintética')
+    // Force a successful earlier revision so a stale acknowledgement is observable.
+    await second.synced()
     await page.getByText('Convertir en cápsula del tiempo').click()
     await page.getByLabel('Abrir a partir de').fill('2099-01-22T23:45')
+    await page.getByRole('button', { name: 'Quitar fecha' }).waitFor()
     await second.synced()
+    // Check the persisted revision, including its instant, before terminating the profile.
+    const committed = await page.evaluate(() => new Promise((resolve, reject) => {
+      const open = indexedDB.open('travel-companion')
+      open.onerror = () => reject(open.error)
+      open.onsuccess = () => {
+        const db = open.result
+        const tx = db.transaction('drafts', 'readonly')
+        const read = tx.objectStore('drafts').get('current')
+        tx.oncomplete = () => {
+          db.close()
+          resolve([read.result?.note, read.result?.unlock])
+        }
+        tx.onabort = () => { db.close(); reject(tx.error) }
+      }
+    }))
+    assert.deepEqual(committed, ['Cápsula sintética', Date.parse('2099-01-22T22:45Z')])
   } finally { await second.ctx.close() }
 
   const third = await boot('test', 'Asia/Colombo')

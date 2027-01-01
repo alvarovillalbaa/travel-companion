@@ -151,7 +151,10 @@ export async function draft(value?: Draft | null, expected?: string) {
   const db = await openNotebook()
   try {
     return await new Promise<Draft | undefined>((resolve, reject) => {
-      const tx = db.transaction('drafts', value === undefined ? 'readonly' : 'readwrite')
+      // A user may close the browser as soon as the saved indicator appears.
+      const tx = value === undefined
+        ? db.transaction('drafts', 'readonly')
+        : db.transaction('drafts', 'readwrite', { durability: 'strict' })
       const store = tx.objectStore('drafts')
       const req = store.get('current')
       req.onsuccess = () => {
