@@ -47,6 +47,7 @@ export type Keepsake = {
   note: string
   picture?: Picture
   reference?: Reference
+  hypothesis?: Clue
   unlock?: number
   quest?: Quest
   source: 'phone' | 'wearable'

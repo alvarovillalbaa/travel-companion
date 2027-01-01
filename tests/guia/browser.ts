@@ -20,6 +20,10 @@ const providers = fieldProviders('local-test', async (url, opts) => {
     return Response.json({ query: { search: [{ ns: 0, pageid: 82, title: 'Lámpara de prueba' }] } })
   }
   const input = JSON.parse(String(opts?.body))
+  if (url === 'http://127.0.0.1:11434/api/show') {
+    assert.deepEqual(input, { model: 'local-test' })
+    return Response.json({ capabilities: ['vision'], details: { format: 'gguf' } })
+  }
   assert.ok(input.images[0].startsWith('/9j/'))
   assert.ok(!JSON.stringify(input).includes('Mi nota privada'))
   return Response.json({ response: JSON.stringify({ candidate: 'Lámpara', detail: 'Bulbo transparente' }) })
@@ -62,6 +66,10 @@ try {
   await page.getByLabel('Pase de acceso').fill(budget.issue())
   await button('Entrar').click()
   await page.getByText('¿Dónde estás?').waitFor()
+  for (const port of [8871, 8872, 8873]) {
+    const cookies = await context.cookies('http://127.0.0.1:' + port + '/')
+    assert.ok(!cookies.some(c => c.name === 'visita'))
+  }
   await overflow()
   await capture('inicio')
   await button('Prueba con «Faro del Azahar»').click()
@@ -133,12 +141,13 @@ try {
   await page.getByText('¿Cuál de estos?').waitFor()
   assert.deepEqual((await sample).postDataJSON(), { area: docs[0].area })
   await button('Volver').click()
-  await page.evaluate(() => {
+  function localVoice() {
     ;(window as any).spoken = []
+    ;(window as any).cancelled = 0
     Object.defineProperty(window, 'speechSynthesis', {
       value: {
         getVoices: () => [{ name: 'Sintética', lang: 'es-ES', localService: true }],
-        cancel() {},
+        cancel() { (window as any).cancelled++ },
         addEventListener() {},
         removeEventListener() {},
         speak(u: any) {
@@ -154,7 +163,8 @@ try {
         }
       },
     })
-  })
+  }
+  await page.evaluate(localVoice)
   await button('Prueba con «Faro del Azahar»').click()
   await button('Buscar lugar →').click()
   await page.locator('.entry').first().click()
@@ -207,7 +217,9 @@ try {
     mimeType: 'image/jpeg',
     buffer: Buffer.from(photo.split(',')[1], 'base64'),
   }
-  await page.locator('input[type=file]').setInputFiles(file)
+  const picker = page.waitForEvent('filechooser')
+  await button('Añadir foto').click()
+  await (await picker).setFiles(file)
   await button('Buscar parecidos').click()
   await page.getByText('No hay una coincidencia local clara.').waitFor()
   await button('Completar misión').click()
@@ -219,7 +231,9 @@ try {
   await button('Misiones').click()
   await page.getByText('1 de 5 completadas').waitFor()
   await button('Anotar').click()
-  await page.locator('input[type=file]').setInputFiles(file)
+  const picker2 = page.waitForEvent('filechooser')
+  await button('Añadir foto').click()
+  await (await picker2).setFiles(file)
   await button('Buscar parecidos').click()
   await page.getByText(/Posible parecido/).waitFor()
   await button('Quitar foto').click()
@@ -245,12 +259,14 @@ try {
   await page.getByText('Diario de viaje ↗').click()
   await page.getByLabel('Lugar del viaje').fill('Costa sur')
   await page.getByLabel('Nota del viaje').fill('Mi nota privada')
-  await page.locator('input[type=file]').setInputFiles(file)
+  const picker3 = page.waitForEvent('filechooser')
+  await button('Añadir foto').click()
+  await (await picker3).setFiles(file)
   await button('Consultar Ollama · 1 ud.').waitFor()
   assert.equal(providerCalls.length, 0)
   await button('Consultar Ollama · 1 ud.').click()
   await page.getByText(/Bulbo transparente/).waitFor()
-  assert.equal(providerCalls.length, 1)
+  assert.deepEqual(providerCalls, ['http://127.0.0.1:11434/api/show', 'http://127.0.0.1:11434/api/generate'])
   await button('Revisar el nombre antes de buscar').click()
   assert.equal(await page.getByLabel('Tema a contrastar').inputValue(), 'Lámpara')
   await button('Buscar en Wikipedia · 1 ud.').click()
@@ -258,11 +274,47 @@ try {
   await button('Guardar recuerdo').click()
   await page.getByText('Enlace elegido al guardar').waitFor()
   assert.equal(await page.locator('article a').getAttribute('href'), 'https://es.wikipedia.org/?curid=82')
-  assert.equal(providerCalls.length, 2)
+  assert.equal(providerCalls.length, 3)
   await button('Borrar recuerdo').click()
   await button('Confirmar borrado').click()
   await page.getByText(/Todavía no hay recuerdos/).waitFor()
 
+  await page.goto(url + '/#explorar')
+  await page.getByText('Buscar referencias públicas').waitFor()
+  await page.reload()
+  await page.getByText('Buscar referencias públicas').waitFor()
+  // Each saved note has a player, but the browser has just one speech queue.
+  await page.evaluate(localVoice)
+  for (const note of ['Faro azul', 'Puerto verde']) {
+    await page.getByLabel('Lugar del viaje').fill('Colombo')
+    await page.getByLabel('Nota del viaje').fill(note)
+    await button('Guardar recuerdo').click()
+    await page.getByText('Guardado en este dispositivo.').waitFor()
+    if (note === 'Faro azul') await button('Anotar').click()
+  }
+  const blue = page.locator('article').filter({ hasText: 'Faro azul' })
+  const green = page.locator('article').filter({ hasText: 'Puerto verde' })
+  await blue.getByText('Escuchar').click()
+  await green.getByText('Escuchar').click()
+  await blue.getByText('Continuar relato').waitFor()
+  await green.getByText('Pausar').waitFor()
+  await page.getByLabel('Buscar recuerdos').fill('verde')
+  await blue.waitFor({ state: 'detached' })
+  await green.getByText('Pausar').click()
+  assert.deepEqual(await page.evaluate(() => (window as any).spoken), ['Faro azul', 'Puerto verde'])
+  assert.equal(await page.evaluate(() => (window as any).cancelled), 2)
+  await button('Anotar').click()
+  // The local erase is final even when the guide cannot close its server session.
+  await page.getByLabel('Nota del viaje').fill('Borrador por borrar')
+  await page.getByText('Borrador local al día').waitFor()
+  await button('Cuaderno · 0').click()
+  await page.route('**/api/end', (route) => route.abort(), { times: 1 })
+  page.once('dialog', (d) => d.accept())
+  await button('Borrar paseo').click()
+  await page.getByText(/Cuaderno borrado en este dispositivo/).waitFor()
+  await page.reload()
+  await page.getByText('Buscar referencias públicas').waitFor()
+  assert.equal(await page.getByLabel('Nota del viaje').inputValue(), '')
   await page.goto(url + '/explorar.html')
   await page.getByRole('heading', { name: 'Diario de viaje' }).waitFor()
   await overflow()
@@ -284,9 +336,10 @@ try {
     ;(window as any).webkit = {
       messageHandlers: {
         wearables: {
-          postMessage({ action }: { action: string }) {
+          postMessage(msg: { action: string }) {
+            const {action} = msg
             if (action === 'photo')
-              window.dispatchEvent(new CustomEvent('wearables:capture', { detail: capture }))
+              window.dispatchEvent(new CustomEvent('wearables:capture', { detail: {...msg,...capture,occurredAt:new Date().toISOString()} }))
           },
         },
       },
@@ -300,7 +353,7 @@ try {
       new CustomEvent('wearables:error', { detail: { message: 'Interrupción de prueba' } }),
     )
   })
-  await embedded.getByText('Interrupción de prueba').waitFor()
+  assert.equal(await embedded.getByText('Interrupción de prueba').count(),0)
   await embedded.getByRole('button', { name: 'Foto con gafas' }).click()
   await embedded.locator('.snapshot').waitFor()
   const quickStop = embedded.getByLabel('Paradas de Sri Lanka')
@@ -332,13 +385,35 @@ try {
       }),
     )
   })
-  assert.equal(await embedded.getByLabel('Nota del viaje').inputValue(), 'Estreno de la cámara')
+  assert.equal(await embedded.getByLabel('Nota del viaje').inputValue(), '')
+  await embedded.getByLabel('Nota del viaje').fill('Estreno de la cámara')
   await embedded.getByText('Guardar recuerdo').click()
   await embedded.getByText(/· Gafas/).waitFor()
   await embedded.reload()
   await embedded.getByRole('button', { name: 'Recuerdos', exact: true }).click()
   await embedded.getByText('Estreno de la cámara').waitFor()
   assert.equal(await embedded.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+  await embedded.getByText('Copias del diario').click()
+  const download = embedded.waitForEvent('download')
+  await embedded.getByText('Exportar diario').click()
+  const fileCopy = await (await download).path()
+  const clean = await browser.newContext({ offline: true, timezoneId: 'Asia/Colombo' })
+  const check = await clean.newPage()
+  check.setDefaultTimeout(5000)
+  await check.goto(local)
+  await check.getByRole('button', { name: 'Recuerdos', exact: true }).click()
+  await check.getByText('Copias del diario').click()
+  await check.getByLabel(/Restaurar copia/).setInputFiles(fileCopy)
+  await check.getByText('Importar solo nuevos').click()
+  await check.getByText('Estreno de la cámara').waitFor()
+  assert.equal(await check.locator('article img').count(), 1)
+  for (const width of [320, 390, 1280]) {
+    await check.setViewportSize({ width, height: 844 })
+    assert.equal(await check.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+    if (process.env.SHOTS)
+      await check.screenshot({path: process.env.SHOTS + '/diario-' + width + '.png', fullPage:true})
+  }
+  await clean.close()
   await embedded.getByText('Borrar recuerdo').click()
   await embedded.getByText('Conservar').click()
   await embedded.getByText('Borrar recuerdo').click()

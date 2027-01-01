@@ -4,7 +4,7 @@
 
 ## Probar el diario con o sin gafas
 
-Ejecuta `npm ci` y `npm run build` con Node 24.12 o posterior. Abre `dist/explorar.html` para usar el diario sin servidor ni claves. Crea una parada, elige una misión y añade una foto. Vuelve a cargarla y pulsa **Buscar parecidos** para comprobar la coincidencia local. También puedes abrir el diario desde una visita de la guía.
+Ejecuta `npm ci` y `npm run build` con Node 24.12 o posterior. Abre `dist/explorar.html` para usar el diario sin servidor ni claves. Crea una parada, elige una misión y añade una foto. Espera a que se guarde el borrador antes de salir. En **Recuerdos → Copias del diario** exporta un JSON privado y restaura en otro perfil. Vuelve a cargarla y pulsa **Buscar parecidos** para comprobar la coincidencia local. También puedes abrir el diario desde una visita de la guía.
 
 La [guía del diario](docs/diario.md) explica cómo conectarlo a Wearables Kit y cómo probar la identificación opcional con Ollama y la búsqueda en Wikipedia.
 

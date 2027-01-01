@@ -51,6 +51,17 @@ function send(res: ServerResponse, status: number, data: unknown) {
   res.end(JSON.stringify(data))
 }
 
+// Cookies are shared across ports. Keep the pass away from requests to
+// the standalone journals at / and expire the former site-wide cookie.
+function setPass(res: ServerResponse, pass: string) {
+  const options = '; HttpOnly; SameSite=Strict; Path='
+  res.setHeader('Set-Cookie', [
+    'visita=' + pass + options + '/api/; Max-Age=86400',
+    'visita=' + pass + options + '/fuentes/; Max-Age=86400',
+    'visita=' + options + '/; Max-Age=0',
+  ])
+}
+
 export function createApp(guide: Guide, root = 'dist', demo = false, field = fieldProviders()) {
   const assets = clientAssets(root)
   let busy = false
@@ -107,7 +118,7 @@ export function createApp(guide: Guide, root = 'dist', demo = false, field = fie
       const data = await body(req, photo ? 1_310_000 : 4096)
       if (route === '/api/passes/redeem') {
         const pass = guide.budget.redeem(text(data.code))
-        res.setHeader('Set-Cookie', 'visita=' + pass + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=86400')
+        setPass(res, pass)
         return send(res, 200, { available: guide.budget.available(guide.budget.owner(pass)) })
       }
       if (route === '/api/status') {
@@ -115,6 +126,7 @@ export function createApp(guide: Guide, root = 'dist', demo = false, field = fie
         if (secret) {
           try {
             available = guide.budget.available(guide.budget.owner(secret))
+            setPass(res, secret)
           } catch (e) {
             if (!(e instanceof Problem && e.status === 401)) throw e
           }

@@ -157,10 +157,18 @@ function GuideApp() {
         setMessage('Consulta interrumpida. Puedes repetirla.')
       }
     }
+    const route = () => {
+      if (!bundled && location.hash === '#explorar') {
+        setScreen('field')
+        if (navigator.onLine) void refresh()
+      }
+    }
+    window.addEventListener('hashchange', route)
     window.addEventListener('offline', disconnect)
     window.addEventListener('online', connect)
     document.addEventListener('visibilitychange', hide)
     return () => {
+      window.removeEventListener('hashchange', route)
       window.removeEventListener('offline', disconnect)
       window.removeEventListener('online', connect)
       document.removeEventListener('visibilitychange', hide)
@@ -230,16 +238,31 @@ function GuideApp() {
       return
     try {
       setNotes(await notebook('clear'))
-      restart()
-      setMessage('Cuaderno borrado.')
-      if (online && credit !== null)
-        await fetch('/api/end', {
-          method: 'POST',
-          body: '{}',
-          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
-        })
     } catch {
-      setMessage('No se pudo completar el borrado. Vuelve a intentarlo.')
+      return setMessage('No se pudo completar el borrado. Vuelve a intentarlo.')
+    }
+    // The local transaction has committed. A failed session cleanup must
+    // never prompt the traveller to erase the notebook a second time.
+    restart()
+    setMessage('Cuaderno borrado.')
+    if (!online || credit === null) return
+    const control = new AbortController()
+    pending.current = control
+    const timeout = setTimeout(() => control.abort(), 4000)
+    try {
+      const response = await fetch('/api/end', {
+        method: 'POST',
+        body: '{}',
+        signal: control.signal,
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+      })
+      if (!response.ok) throw Error()
+    } catch {
+      if (pending.current === control)
+        setMessage('Cuaderno borrado en este dispositivo. No se pudo confirmar el cierre de la visita en el servidor.')
+    } finally {
+      clearTimeout(timeout)
+      if (pending.current === control) pending.current = null
     }
   }
 
@@ -706,3 +729,10 @@ function GuideApp() {
 
 createRoot(document.getElementById('root')!).render(<GuideApp />)
 if (!bundled && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+if (bundled && location.origin === 'http://127.0.0.1:8871' && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register('/offline.js').catch(() => {
+    const warning = document.createElement('p')
+    warning.setAttribute('role','alert')
+    warning.textContent = 'No se pudo preparar la copia sin conexión.'
+    document.body.prepend(warning)
+  })
