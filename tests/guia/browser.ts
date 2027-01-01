@@ -141,12 +141,13 @@ try {
   await page.getByText('¿Cuál de estos?').waitFor()
   assert.deepEqual((await sample).postDataJSON(), { area: docs[0].area })
   await button('Volver').click()
-  await page.evaluate(() => {
+  function localVoice() {
     ;(window as any).spoken = []
+    ;(window as any).cancelled = 0
     Object.defineProperty(window, 'speechSynthesis', {
       value: {
         getVoices: () => [{ name: 'Sintética', lang: 'es-ES', localService: true }],
-        cancel() {},
+        cancel() { (window as any).cancelled++ },
         addEventListener() {},
         removeEventListener() {},
         speak(u: any) {
@@ -162,7 +163,8 @@ try {
         }
       },
     })
-  })
+  }
+  await page.evaluate(localVoice)
   await button('Prueba con «Faro del Azahar»').click()
   await button('Buscar lugar →').click()
   await page.locator('.entry').first().click()
@@ -281,6 +283,27 @@ try {
   await page.getByText('Buscar referencias públicas').waitFor()
   await page.reload()
   await page.getByText('Buscar referencias públicas').waitFor()
+  // Each saved note has a player, but the browser has just one speech queue.
+  await page.evaluate(localVoice)
+  for (const note of ['Faro azul', 'Puerto verde']) {
+    await page.getByLabel('Lugar del viaje').fill('Colombo')
+    await page.getByLabel('Nota del viaje').fill(note)
+    await button('Guardar recuerdo').click()
+    await page.getByText('Guardado en este dispositivo.').waitFor()
+    if (note === 'Faro azul') await button('Anotar').click()
+  }
+  const blue = page.locator('article').filter({ hasText: 'Faro azul' })
+  const green = page.locator('article').filter({ hasText: 'Puerto verde' })
+  await blue.getByText('Escuchar').click()
+  await green.getByText('Escuchar').click()
+  await blue.getByText('Continuar relato').waitFor()
+  await green.getByText('Pausar').waitFor()
+  await page.getByLabel('Buscar recuerdos').fill('verde')
+  await blue.waitFor({ state: 'detached' })
+  await green.getByText('Pausar').click()
+  assert.deepEqual(await page.evaluate(() => (window as any).spoken), ['Faro azul', 'Puerto verde'])
+  assert.equal(await page.evaluate(() => (window as any).cancelled), 2)
+  await button('Anotar').click()
   // The local erase is final even when the guide cannot close its server session.
   await page.getByLabel('Nota del viaje').fill('Borrador por borrar')
   await page.getByText('Borrador local al día').waitFor()
