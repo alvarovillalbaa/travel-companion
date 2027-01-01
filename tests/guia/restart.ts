@@ -63,7 +63,9 @@ async function run() {
       g.fillRect(22, 16, 110, 63)
       return c.toDataURL('image/jpeg').split(',')[1]
     })
-    await page.getByLabel('Selecciona una imagen').setInputFiles({
+    const chooser = page.waitForEvent('filechooser')
+    await click('Añadir foto')
+    await (await chooser).setFiles({
       name:'tabla.jpg', mimeType:'image/jpeg', buffer:Buffer.from(jpeg,'base64'),
     })
     await page.locator('img.snapshot').waitFor()
