@@ -1,14 +1,27 @@
 # Travel Companion
 
-**Abre la guía donde estés, confirma qué tienes delante y escucha su historia.** El viajero puede interrumpir, enseñar un detalle con la cámara y preguntar de dónde sale una afirmación.
+**Busca un lugar, confirma cuál tienes delante y escucha un relato con fuentes.** La [guía local](docs/guia-local.md) permite probar el recorrido con lugares ficticios. La investigación web, la conversación en directo, la cámara y las pruebas con visitantes siguen pendientes.
+
+## Probar la guía
+
+Usa Node.js 24.12 o posterior y npm desde la raíz.
+
+```sh
+npm ci
+npm run demo
+```
+
+Abre la dirección local indicada en la terminal y canjea el pase de un uso. Pulsa **Prueba con «Faro del Azahar»**, busca y elige **Puerto de Bruma**. Confirma la parada, abre una fuente, pregunta «¿En qué año se construyó?» y guarda el relato. Prueba después el cuaderno sin red.
+
+La simulación funciona sin claves ni llamadas de pago. `npm start` después de compilar abre la misma aplicación con **cero destinos**. Si falta evidencia, la guía lo indica. [Guía de operación, pruebas y límites](docs/guia-local.md).
 
 [Plan de entregas](docs/roadmap.md) · [Cómo investiga la guía](docs/investigacion.md) · [Tareas en GitHub](https://github.com/alvarovillalbaa/travel-companion/issues)
 
-![Maqueta. Búsqueda libre o ubicación opcional, relato con fuente y conversación con la cámara apagada.](docs/pantallas.svg)
+![La guía en ejecución local. El viajero puede buscar un lugar, compartir la ubicación o introducirlo a mano.](docs/guia-escritorio.png)
 
-**Plan vigente · 27 de diciembre de 2026.** El proyecto está en diseño. La maqueta es estática. La aplicación, las integraciones y las pruebas de campo están pendientes.
+[Ver el relato con sus fuentes en pantalla estrecha](docs/guia-relato.png) · [Ver la maqueta del objetivo de producto](docs/pantallas.svg)
 
-## Qué cambia
+## Objetivo del producto
 
 La guía se construye alrededor de una consulta. El primer destino lo elige el viajero. Para añadir otro debe bastar con volver a buscar, sin crear ficheros, grabar audio, cambiar instrucciones ni desplegar una versión nueva. El diseño admite destinos de cualquier país. Poder contar una historia depende de que haya evidencia suficiente para ese lugar.
 
@@ -20,7 +33,7 @@ La guía se construye alrededor de una consulta. El primer destino lo elige el v
 | Tener una ruta instalada antes de llegar | Empezar con conexión en el momento o recuperar lo guardado anteriormente |
 | Abrir cada ciudad tras un ensayo presencial | Evaluar en localidades elegidas después de compilar. Cartagena sirve como control de QA |
 
-## El primer minuto
+## El primer minuto previsto
 
 Una visitante pregunta por «Casa Cervantes». La guía aclara la ciudad. Tras confirmar **Cartagena, España**, investiga el edificio y propone fijarse en sus miradores blancos. La referencia municipal queda junto al texto. La visitante pulsa **Preguntar**, consulta quién diseñó la fachada y vuelve a la narración. Si falta información sobre un símbolo, el guía lo reconoce. La [referencia del ejemplo](docs/piloto.md) queda fuera del producto.
 
@@ -31,7 +44,7 @@ La [matriz de 16 casos](tests/factualidad/README.md) permite comprobar hechos, c
 ## Por dónde empezar
 
 1. [#1 · Probar la experiencia con cinco viajeros](https://github.com/alvarovillalbaa/travel-companion/issues/1) y [#2 · Revisar los controles independientes](https://github.com/alvarovillalbaa/travel-companion/issues/2).
-2. Construir la visita mínima con búsqueda, confirmación, referencias pulsables y lectura local. [#14 · Probarla sin catálogo](https://github.com/alvarovillalbaa/travel-companion/issues/14) en dos destinos elegidos en ese momento.
+2. Integrar proveedores reales en la visita mínima con búsqueda, confirmación, referencias pulsables y lectura local. [#14 · Probarla sin catálogo](https://github.com/alvarovillalbaa/travel-companion/issues/14) en dos destinos elegidos en ese momento.
 3. [#8 · Conectar GPT-Live](https://github.com/alvarovillalbaa/travel-companion/issues/8) y [#9 · Añadir vídeo voluntario](https://github.com/alvarovillalbaa/travel-companion/issues/9). Medir si mejoran el paseo antes de activar la anticipación de paradas.
 
 ## Documentación

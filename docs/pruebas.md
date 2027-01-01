@@ -2,7 +2,7 @@
 
 [Inicio](../README.md) · [Referencias de prueba](piloto.md) · [Operación](operacion.md) · [Piloto](negocio.md)
 
-**Las pruebas de producto siguen pendientes.** La [suite de factualidad](../tests/factualidad/README.md) se puede ejecutar ya con anotaciones simuladas. Los umbrales son propuestas para decidir qué funciones activar. Ninguna prueba requiere preparar un destino para producción.
+**Las pruebas de campo y con proveedores reales siguen pendientes.** El [recorrido local](guia-local.md) ya cuenta con pruebas de navegador y servidor con datos ficticios. La [suite de factualidad](../tests/factualidad/README.md) se puede ejecutar ya con anotaciones simuladas. Los umbrales son propuestas para decidir qué funciones activar. Ninguna prueba requiere preparar un destino para producción.
 
 ## H1 · Primera visita sin datos previos
 
