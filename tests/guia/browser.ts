@@ -207,7 +207,9 @@ try {
     mimeType: 'image/jpeg',
     buffer: Buffer.from(photo.split(',')[1], 'base64'),
   }
-  await page.locator('input[type=file]').setInputFiles(file)
+  const picker = page.waitForEvent('filechooser')
+  await button('Añadir foto').click()
+  await (await picker).setFiles(file)
   await button('Buscar parecidos').click()
   await page.getByText('No hay una coincidencia local clara.').waitFor()
   await button('Completar misión').click()
@@ -219,7 +221,9 @@ try {
   await button('Misiones').click()
   await page.getByText('1 de 5 completadas').waitFor()
   await button('Anotar').click()
-  await page.locator('input[type=file]').setInputFiles(file)
+  const picker2 = page.waitForEvent('filechooser')
+  await button('Añadir foto').click()
+  await (await picker2).setFiles(file)
   await button('Buscar parecidos').click()
   await page.getByText(/Posible parecido/).waitFor()
   await button('Quitar foto').click()
@@ -245,7 +249,9 @@ try {
   await page.getByText('Diario de viaje ↗').click()
   await page.getByLabel('Lugar del viaje').fill('Costa sur')
   await page.getByLabel('Nota del viaje').fill('Mi nota privada')
-  await page.locator('input[type=file]').setInputFiles(file)
+  const picker3 = page.waitForEvent('filechooser')
+  await button('Añadir foto').click()
+  await (await picker3).setFiles(file)
   await button('Consultar Ollama · 1 ud.').waitFor()
   assert.equal(providerCalls.length, 0)
   await button('Consultar Ollama · 1 ud.').click()
@@ -263,6 +269,8 @@ try {
   await button('Confirmar borrado').click()
   await page.getByText(/Todavía no hay recuerdos/).waitFor()
 
+  await page.goto(url + '/#explorar')
+  await page.getByText('Buscar referencias públicas').waitFor()
   await page.goto(url + '/explorar.html')
   await page.getByRole('heading', { name: 'Diario de viaje' }).waitFor()
   await overflow()
@@ -284,9 +292,10 @@ try {
     ;(window as any).webkit = {
       messageHandlers: {
         wearables: {
-          postMessage({ action }: { action: string }) {
+          postMessage(msg: { action: string }) {
+            const {action} = msg
             if (action === 'photo')
-              window.dispatchEvent(new CustomEvent('wearables:capture', { detail: capture }))
+              window.dispatchEvent(new CustomEvent('wearables:capture', { detail: {...msg,...capture,occurredAt:new Date().toISOString()} }))
           },
         },
       },
@@ -300,7 +309,7 @@ try {
       new CustomEvent('wearables:error', { detail: { message: 'Interrupción de prueba' } }),
     )
   })
-  await embedded.getByText('Interrupción de prueba').waitFor()
+  assert.equal(await embedded.getByText('Interrupción de prueba').count(),0)
   await embedded.getByRole('button', { name: 'Foto con gafas' }).click()
   await embedded.locator('.snapshot').waitFor()
   const quickStop = embedded.getByLabel('Paradas de Sri Lanka')
@@ -332,7 +341,8 @@ try {
       }),
     )
   })
-  assert.equal(await embedded.getByLabel('Nota del viaje').inputValue(), 'Estreno de la cámara')
+  assert.equal(await embedded.getByLabel('Nota del viaje').inputValue(), '')
+  await embedded.getByLabel('Nota del viaje').fill('Estreno de la cámara')
   await embedded.getByText('Guardar recuerdo').click()
   await embedded.getByText(/· Gafas/).waitFor()
   await embedded.reload()

@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { articleUrl, matchPhoto, missionPrompt, progress, quests, sriLanka, visible } from '../../packages/domain/field.ts'
+import {
+  articleUrl,
+  matchPhoto,
+  missionPrompt,
+  progress,
+  quests,
+  sriLanka,
+  visible,
+} from '../../packages/domain/field.ts'
 import type { Clue, Keepsake, Picture, Quest, Reference } from '../../packages/domain/field.ts'
 import { normalize } from '../../packages/domain/guide.ts'
-import { fieldbook } from './storage.ts'
+import './bridge.js'
+import { Copies } from './backup.tsx'
+import { fieldbook, draft } from './storage.ts'
 import { Player } from './player.tsx'
 import { reducePhoto } from './picture.ts'
 
@@ -14,10 +24,18 @@ type Props = {
   setCredit: (credit: number | null) => void
 }
 
-function glasses() {
-  type WebKit = { webkit?: { messageHandlers?: { wearables?: { postMessage: (v: object) => void } } } }
-  return (window as WebKit).webkit?.messageHandlers?.wearables
-}
+const bridge = (
+  window as Window &
+    typeof globalThis & {
+      WearablesBridge: {
+        create(app: string): {
+          available: boolean
+          photo(context: string): Promise<{ asset: string; occurredAt: string }>
+          cancel(): void
+        }
+      }
+    }
+).WearablesBridge.create('travel')
 
 const stamp = (n: number) => new Date(n).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })
 const catalogue = Object.keys(quests) as Quest[]
@@ -43,15 +61,76 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
   const [removeId, setRemoveId] = useState<string>()
   const turn = useRef(0)
   const pending = useRef<AbortController | null>(null)
+  const picker = useRef(-1)
   const input = useRef<HTMLInputElement>(null)
   const done = progress(items, stop)
   const matches = items.filter((item) =>
     normalize(item.stop + (visible(item, now) ? ' ' + item.note : '')).includes(normalize(search)),
   )
-  const bridge = glasses()
+  const [failed, setFailed] = useState(false)
+  const [ready, setReady] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [draftStatus, setDraftStatus] = useState('')
+  const saved = useRef(true)
+  const draftToken = useRef<string | undefined>(undefined)
+  const queue = useRef(Promise.resolve())
+  const revision = useRef(0)
+  useEffect(() => {
+    if (!ready || saving) return
+    if (saved.current) {
+      saved.current = false
+      setDraftStatus('')
+      return
+    }
+    const value = {
+      token: crypto.randomUUID(),
+      stop,
+      note,
+      date,
+      picture,
+      quest,
+      capturedAt: wearTime,
+      reference,
+      hypothesis: clue ?? undefined,
+    }
+    const serial = ++revision.current
+    setDraftStatus('Guardando borrador…')
+    queue.current = queue.current
+      .then(async () => {
+        if (serial !== revision.current) return
+        const next = note || picture || quest || date || reference || stop ? value : null
+        await draft(next, draftToken.current)
+        draftToken.current = next?.token
+        if (serial === revision.current) setDraftStatus('Borrador local al día')
+      })
+      .catch(() => setDraftStatus('Borrador sin guardar. Revisa el espacio u otra pestaña antes de salir.'))
+  }, [ready, stop, note, date, picture, quest, wearTime, reference, clue, saving])
+
+  async function capture() {
+    cancel()
+    const active = turn.current
+    setBusy(true)
+    say('Esperando una foto de las gafas…')
+    try {
+      const photo = await bridge.photo('diario-' + active)
+      if (turn.current === active && !document.hidden)
+        await loadPhoto(photo.asset, Date.parse(photo.occurredAt))
+    } catch (error) {
+      if (turn.current === active) say(error instanceof Error ? error.message : 'Captura interrumpida.')
+    } finally {
+      if (turn.current === active) setBusy(false)
+    }
+  }
+
+  function editStop(name: string) {
+    cancel()
+    say('')
+    setStop(name)
+  }
 
   function cancel() {
     turn.current++
+    bridge.cancel()
     pending.current?.abort()
     pending.current = null
     setBusy(false)
@@ -75,13 +154,14 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
     if (input.current) input.current.value = ''
   }
   async function loadPhoto(file: File | string, capturedAt?: number) {
-    clearPhoto()
+    cancel()
     say('')
     const active = turn.current
     setBusy(true)
     try {
       const photo = await reducePhoto(file)
       if (turn.current !== active) return
+      clearPhoto()
       setPicture(photo)
       setWearTime(capturedAt)
     } catch {
@@ -93,11 +173,28 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
 
   useEffect(() => {
     let alive = true
-    fieldbook()
-      .then((list) => {
-        if (alive) setItems(list)
+    Promise.all([fieldbook(), draft()])
+      .then(([list, previous]) => {
+        if (!alive) return
+        setItems(list)
+        if (previous) {
+          draftToken.current = previous.token
+          setStop(previous.stop ?? initialStop)
+          setNote(previous.note ?? '')
+          setDate(previous.date ?? '')
+          setPicture(previous.picture)
+          setWearTime(previous.capturedAt)
+          setQuest(previous.quest)
+          setReference(previous.reference)
+          setClue(previous.hypothesis)
+          say('Borrador recuperado. Comprueba el lugar antes de guardar.')
+        }
+        setReady(true)
       })
-      .catch(() => say('Este navegador no permite abrir los recuerdos locales.'))
+      .catch(() => {
+        setFailed(true)
+        say('No se pudo leer el diario. Comprueba el almacenamiento.')
+      })
     const update = () => setNow(Date.now())
     const timer = setInterval(update, 15_000)
     const hide = () => {
@@ -107,34 +204,11 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
       }
       update()
     }
-    function capture(event: Event) {
-      const value = (event as CustomEvent).detail
-      if (document.hidden || !value || typeof value.source !== 'string' || typeof value.id !== 'string')
-        return
-      const time = Date.parse(value.occurredAt)
-      if (!Number.isFinite(time)) return
-      if (value.kind === 'photo' && typeof value.asset === 'string') {
-        show('Anotar')
-        void loadPhoto(value.asset, time)
-      } else if (value.kind === 'note' && typeof value.text === 'string') {
-        show('Anotar')
-        setNote((previous) => [previous, value.text].filter(Boolean).join(' ').slice(0, 600))
-        setWearTime(time)
-      }
-    }
-    function failure(e: Event) {
-      const text = (e as CustomEvent).detail?.message
-      say(typeof text === 'string' ? text.slice(0, 200) : 'Las gafas no han respondido.')
-    }
-    window.addEventListener('wearables:error', failure)
-    window.addEventListener('wearables:capture', capture)
     document.addEventListener('visibilitychange', hide)
     return () => {
       alive = false
       cancel()
       clearInterval(timer)
-      window.removeEventListener('wearables:error', failure)
-      window.removeEventListener('wearables:capture', capture)
       document.removeEventListener('visibilitychange', hide)
     }
   }, [])
@@ -176,6 +250,7 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
     }
   }
   async function save() {
+    if (stop.trim().length > 150) return say('Acorta el lugar a 150 caracteres.')
     if (!stop.trim() || (!note.trim() && !picture)) return say('Añade un lugar y una nota o una foto.')
     const unlock = date ? new Date(date).getTime() : undefined
     if (unlock !== undefined && (!Number.isFinite(unlock) || unlock <= Date.now()))
@@ -183,19 +258,27 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
     if (quest && done.has(quest))
       return say('Ya has completado esta misión aquí. Elige otra o quita el reto.')
     setBusy(true)
+    setSaving(true)
     try {
-      const list = await fieldbook({
-        id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
-        savedAt: Date.now(),
-        stop: stop.trim(),
-        note: note.trim(),
-        picture,
-        quest,
-        unlock,
-        reference,
-        source: wearTime !== undefined ? 'wearable' : 'phone',
-        capturedAt: wearTime,
-      })
+      await queue.current
+      const list = await fieldbook(
+        {
+          id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
+          savedAt: Date.now(),
+          stop: stop.trim(),
+          note: note.trim(),
+          picture,
+          quest,
+          unlock,
+          reference,
+          hypothesis: clue ?? undefined,
+          source: wearTime !== undefined ? 'wearable' : 'phone',
+          capturedAt: wearTime,
+        },
+        draftToken.current,
+      )
+      draftToken.current = undefined
+      saved.current = true
       setItems(list)
       setDate('')
       setQuest(undefined)
@@ -208,6 +291,7 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
       say('No se pudo guardar. Comprueba el espacio disponible y los permisos del navegador.')
     } finally {
       setBusy(false)
+      setSaving(false)
     }
   }
   async function erase(id: string) {
@@ -222,8 +306,16 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
     }
   }
 
+  if (failed)
+    return (
+      <div role="alert">
+        {message}
+        <button onClick={() => location.reload()}>Volver a abrir</button>
+      </div>
+    )
+  if (!ready) return <p role="status">Abriendo el diario…</p>
   return (
-    <div className="field">
+    <fieldset className="field" disabled={saving}>
       <h1>Diario de viaje</h1>
       <div className="tabs" role="group" aria-label="Diario">
         {(['Anotar', 'Misiones', 'Recuerdos'] as const).map((tab) => (
@@ -241,21 +333,33 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
         <div>
           <div className="stop-heading">
             <label htmlFor="trip-stop">Lugar del viaje</label>
-            <select
-              aria-label="Paradas de Sri Lanka"
-              value=""
-              onChange={(e) => setStop(e.target.value)}
-            >
-              <option value="" disabled>Sri Lanka</option>
-              {sriLanka.map(({ stop }) => <option key={stop}>{stop}</option>)}
+            <select aria-label="Paradas de Sri Lanka" value="" onChange={(e) => editStop(e.target.value)}>
+              <option value="" disabled>
+                Sri Lanka
+              </option>
+              {sriLanka.map(({ stop }) => (
+                <option key={stop}>{stop}</option>
+              ))}
             </select>
+          </div>
+          <div className="stops" aria-label="Accesos rápidos">
+            {sriLanka.map(({ stop: name }) => (
+              <button
+                key={name}
+                className="secondary"
+                aria-pressed={name === stop}
+                onClick={() => editStop(name)}
+              >
+                {name} · {progress(items, name).size}/{catalogue.length}
+              </button>
+            ))}
           </div>
           <input
             id="trip-stop"
             maxLength={150}
             value={stop}
             placeholder="Una plaza, una ciudad o una ruta"
-            onChange={(e) => setStop(e.target.value)}
+            onChange={(e) => editStop(e.target.value)}
           />
         </div>
       )}
@@ -290,7 +394,13 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
           {quest && (
             <div className="mission">
               <strong>{missionPrompt(stop, quest)}</strong>
-              <button className="link" onClick={() => setQuest(undefined)}>
+              <button
+                className="link"
+                onClick={() => {
+                  cancel()
+                  setQuest(undefined)
+                }}
+              >
                 Quitar misión
               </button>
             </div>
@@ -313,26 +423,23 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
             aria-label="Selecciona una imagen"
             onChange={(e) => {
               const file = e.target.files?.[0]
-              if (file) void loadPhoto(file)
+              if (file && picker.current === turn.current) void loadPhoto(file)
             }}
           />
           <div className="row">
-            <button className="secondary" disabled={busy} onClick={() => input.current?.click()}>
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => {
+                cancel()
+                picker.current = turn.current
+                input.current?.click()
+              }}
+            >
               {picture ? 'Cambiar foto' : 'Añadir foto'}
             </button>
-            {bridge && (
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => {
-                  try {
-                    say('Esperando una foto de las gafas…')
-                    bridge.postMessage({ action: 'photo' })
-                  } catch {
-                    say('No se pudo contactar con las gafas. Puedes añadir una foto del móvil.')
-                  }
-                }}
-              >
+            {bridge.available && (
+              <button className="secondary" disabled={busy} onClick={() => void capture()}>
                 Foto con gafas
               </button>
             )}
@@ -355,7 +462,9 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
                 >
                   Buscar parecidos
                 </button>
-                {similar === null && <p role="status">No hay una coincidencia local clara.</p>}
+                {similar === null && (
+                  <p role="status">No hay una coincidencia local clara. Prueba otra foto con más luz.</p>
+                )}
                 {similar && (
                   <div className="souvenir">
                     <img src={similar.picture!.jpeg} alt="Referencia del diario" />
@@ -468,6 +577,12 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
             El diario guarda una copia reducida en este navegador. Las fotos y las notas no se suben al
             guardar.
           </small>
+          <small role="status">{draftStatus}</small>
+          {busy && !pending.current && (
+            <button className="plain" onClick={cancel}>
+              Cancelar captura
+            </button>
+          )}
           {busy && pending.current && (
             <button className="plain" onClick={cancel}>
               Cancelar consulta
@@ -486,6 +601,14 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
       )}
       {page === 'Recuerdos' && (
         <>
+          <Copies
+            update={(list) => {
+              setItems(list)
+              setSimilar(undefined)
+              setSearch('')
+              setRemoveId(undefined)
+            }}
+          />
           <label>
             Buscar recuerdos
             <input
@@ -516,6 +639,11 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
                 <>
                   {item.picture && (
                     <img className="snapshot" src={item.picture.jpeg} alt={'Foto en ' + item.stop} />
+                  )}
+                  {item.hypothesis && (
+                    <p>
+                      Hipótesis de Ollama · {item.hypothesis.candidate} · {item.hypothesis.detail}
+                    </p>
                   )}
                   {item.reference && (
                     <div>
@@ -558,6 +686,6 @@ export function Field({ initialStop, available, vision, setCredit }: Props) {
           ))}
         </>
       )}
-    </div>
+    </fieldset>
   )
 }

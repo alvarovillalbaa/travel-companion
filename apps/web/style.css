@@ -509,3 +509,10 @@ button.diary-link:hover:not(:disabled) {
   width: auto;
   padding-inline: 0;
 }
+
+fieldset.field { min-inline-size: 0; border: 0; padding: 0; margin: 0; overflow-wrap: anywhere; }
+.field input { max-width: 100%; min-width: 0; }
+.field .stops { display: flex; flex-wrap: wrap; gap: .4rem; margin-block: .6rem; }
+.field .stops button { flex: 1 1 6rem; font-size: .88rem; padding: .45rem; min-height: 44px; }
+.field .stops [aria-pressed=true] { border: 2px solid currentColor; }
+.field summary { padding-block: .8rem; cursor: pointer; }

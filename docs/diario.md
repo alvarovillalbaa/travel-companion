@@ -36,9 +36,17 @@ Ambas consultas exigen un pase vigente, consentimiento por petición y una unida
 
 Carga el archivo autónomo en una vista web de confianza con almacenamiento persistente. El contenedor controla permisos, sesión y captura de las gafas. La aplicación no incluye una segunda copia del SDK. Para abrir el diario en la aplicación web, usa `/#explorar`.
 
-- Tras pulsar **Foto con gafas**, el cliente llama a `window.webkit.messageHandlers.wearables.postMessage({action:'photo'})` si el puente está disponible.
-- El contenedor envía un `CustomEvent` de ventana `wearables:capture`. Su campo `detail` contiene `id`, `source`, `occurredAt` en UTC ISO 8601 y `kind`. Para `photo`, adjunta `asset` como imagen JPEG en URL de datos de base64. Para `note`, adjunta `text`. Solo se incorporan al borrador mientras el diario está visible. El viajero decide si guarda.
-- Un evento `wearables:error` con `detail.message` muestra el error. La selección de archivos sigue disponible.
+El [adaptador común](../apps/web/bridge.js) de Wearables Kit se distribuye con su [licencia MIT](../LICENSE.wearables-kit). Solo **Foto con gafas** inicia una solicitud de foto. El contrato v1 vincula aplicación, origen, contexto, identificador y hora de caducidad. Cambiar de pestaña del diario, lugar o misión cancela la espera. Los eventos espontáneos y las respuestas de otras apps se descartan. Esperar una fotografía no implica guardarla.
+
+## Continuar y llevarte el diario
+
+Espera a ver **Borrador local al día** antes de cerrar. La aplicación conserva un borrador de edición en IndexedDB, incluida la foto reducida. Una segunda pestaña no puede reemplazarlo sin leer su versión. Si falla el guardado, conserva la pestaña y libera espacio o termina la edición en la otra. Guardar un recuerdo y retirar su borrador se hace en una misma transacción. Borrar paseo también elimina el borrador.
+
+En **Recuerdos → Copias del diario → Exportar diario** guarda el JSON privado `travel/v1`. Contiene también cápsulas aún ocultas, hipótesis opcionales, enlaces y fotos del diario. No incluye el borrador, los pases ni el cuaderno de visitas de la guía. Cuando la copia supera unos 30 MiB se ofrecen partes independientes que caben en el límite de exportación del contenedor iOS. Descárgalas todas. La restauración es atómica por archivo.
+
+En otro perfil vacío abre **Restaurar copia**. Comprueba fecha, número de recuerdos, fotos y coincidencias por identificador. Elige añadir solo nuevos o sustituir también los repetidos. Un JSON inválido, una imagen ilegible, una modificación concurrente o un error de cuota anulan ese archivo entero. Se admiten hasta 64 MiB por archivo. El archivo está en claro. No se debe compartir como prueba ni añadir a Git. La cápsula se abre según el instante calculado al guardar en la zona horaria del dispositivo. Ajustar el reloj puede descubrirla antes.
+
+En Sri Lanka, los tres botones muestran el progreso de cada parada sin conexión. Puedes escribir otro destino en cualquier momento. El HTML y el contenedor guardan el diario, permiten adjuntar archivos y comparar cuadrículas. La guía con servidor añade búsqueda y visión solo con pase y consentimiento. Para uso con pantalla reducida, escucha con una voz local española. Bloquear la pantalla pausa el relato y no se garantiza audio de fondo.
 
 ## Comprobaciones
 

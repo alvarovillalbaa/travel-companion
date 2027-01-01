@@ -141,7 +141,7 @@ function GuideApp() {
     notebook('list')
       .then(setNotes)
       .catch(() => setMessage('No se pudo abrir el cuaderno de este dispositivo.'))
-    if (navigator.onLine && !launchField) void refresh()
+    if (navigator.onLine && !bundled) void refresh()
     else setTask('')
     const disconnect = () => {
       cancel()
@@ -706,3 +706,10 @@ function GuideApp() {
 
 createRoot(document.getElementById('root')!).render(<GuideApp />)
 if (!bundled && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+if (bundled && location.origin === 'http://127.0.0.1:8871' && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register('/offline.js').catch(() => {
+    const warning = document.createElement('p')
+    warning.setAttribute('role','alert')
+    warning.textContent = 'No se pudo preparar la copia sin conexión.'
+    document.body.prepend(warning)
+  })
