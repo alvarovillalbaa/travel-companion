@@ -48,3 +48,5 @@ La [matriz de 16 casos](tests/factualidad/README.md) permite comprobar hechos, c
 | Cómo contener fallos y proteger datos | [Operación y privacidad](docs/operacion.md) |
 | Cuánto cuesta y cuándo ampliar | [Costes y validación comercial](docs/negocio.md) |
 | En qué orden construirlo | [Roadmap e issues](docs/roadmap.md) |
+
+[Referencias](REFERENCES.md) · [Fuentes](SOURCES.md) · [Cuestiones pendientes](GAPS.md)
